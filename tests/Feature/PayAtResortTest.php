@@ -74,6 +74,8 @@ class PayAtResortTest extends TestCase
 
     public function test_the_chatbot_tells_guests_to_pay_at_the_front_desk(): void
     {
+        // No resort wallet set up (the local .env may have one for wallet transfers).
+        config(['bookease.payments.wallets' => ['gcash' => ['name' => null, 'number' => null], 'maya' => ['name' => null, 'number' => null]]]);
         ChatbotService::forgetContext();
         $context = app(ChatbotService::class)->buildContext();
 

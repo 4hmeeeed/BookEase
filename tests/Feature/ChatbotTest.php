@@ -108,7 +108,7 @@ class ChatbotTest extends TestCase
 
         $body = $this->sentBody();
         $this->assertArrayNotHasKey('tools', $body, 'The model must not be given tools: it cannot touch bookings.');
-        $this->assertStringContainsString('Answer only from the facts in RESORT DATA', $this->sentSystem());
+        $this->assertStringContainsString('using only the facts in RESORT DATA', $this->sentSystem());
         $this->assertStringContainsString('<resort_data>', $this->sentSystem());
 
         $turns = $body['contents'];
@@ -158,7 +158,7 @@ class ChatbotTest extends TestCase
         $this->geminiReplies('ok');
         $this->ask('What is your phone number?');
 
-        $this->assertStringContainsString('CONTACT: No phone, email, or social media details are on file.', $this->sentSystem());
+        $this->assertStringContainsString('): No phone, email, or social media details are on file.', $this->sentSystem());
     }
 
     public function test_context_is_refreshed_when_a_booking_or_rate_changes(): void

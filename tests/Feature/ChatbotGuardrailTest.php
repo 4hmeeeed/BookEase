@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ChatInquiry;
 use App\Models\Cottage;
+use App\Services\ChatbotService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
@@ -161,6 +162,31 @@ class ChatbotGuardrailTest extends TestCase
 
         $this->ask('How much is Seaside Cottage and how do I reach you?')
             ->assertExactJson(['answer' => $answer, 'fallback' => false]);
+    }
+
+    public function test_a_withheld_answer_does_not_push_the_contact_details(): void
+    {
+        $this->geminiReplies('Two nights in Seaside Cottage would be PHP 5,000.00 in total.');
+
+        $shown = $this->ask('How much for two nights in Seaside Cottage?')->json('answer');
+
+        $this->assertStringContainsString('2,500', $shown, 'the nightly rate is still given');
+        $this->assertStringNotContainsString('0917 123 4567', $shown);
+        $this->assertStringNotContainsString('hello@labnasan.test', $shown);
+    }
+
+    public function test_instructions_keep_contact_details_for_when_they_are_needed(): void
+    {
+        $prompt = app(ChatbotService::class)->systemInstruction('data', 'LBN-X');
+
+        $this->assertStringContainsString('Give the resort\'s contact details only when', $prompt);
+        $this->assertStringContainsString('Never tack the contact details onto an answer', $prompt);
+        $this->assertStringContainsString('Work the answer out from RESORT DATA', $prompt);
+    }
+
+    public function test_context_says_where_the_resort_is(): void
+    {
+        $this->assertStringContainsString('Basey, Samar', app(ChatbotService::class)->buildContext());
     }
 
     public function test_a_figure_from_the_guests_own_question_may_be_repeated(): void
