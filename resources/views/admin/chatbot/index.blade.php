@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <x-page-header eyebrow="Owner console" title="Chatbot audit log">
-            Every question guests asked, with the answer the assistant gave. Use it to spot missing information or answers that need a policy update.
+            Every question guests asked, with the answer the assistant gave. Use it to spot missing information or answers that need a policy update, and test the assistant yourself before guests do.
         </x-page-header>
     </x-slot>
 
@@ -20,9 +20,11 @@
             @endforeach
         </dl>
 
-        <div class="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <nav class="flex gap-1" aria-label="Log filters">
-                @foreach (['all' => 'All questions', 'fallback' => 'Fallback only'] as $key => $label)
+        <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
+        <div class="min-w-0">
+        <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+            <nav class="flex flex-wrap gap-1" aria-label="Log filters">
+                @foreach (['all' => 'All questions', 'fallback' => 'Fallback only', 'tests' => 'Admin tests'] as $key => $label)
                     <a href="{{ route('admin.chatbot.index', array_filter(['filter' => $key === 'all' ? null : $key, 'q' => $search])) }}"
                        @class(['rounded-md px-4 py-2 text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-200 ease-out-soft active:scale-95',
                                'bg-lagoon-950 text-cream' => $filter === $key,
@@ -32,7 +34,7 @@
                 @endforeach
             </nav>
 
-            <form method="GET" class="relative w-full lg:w-80">
+            <form method="GET" class="relative w-full xl:w-72">
                 @if ($filter !== 'all')
                     <input type="hidden" name="filter" value="{{ $filter }}">
                 @endif
@@ -54,17 +56,22 @@
                            class="card group grid gap-3 p-4 transition-[transform,box-shadow,border-color] duration-300 ease-out-soft hover:-translate-y-0.5 hover:shadow-lift sm:grid-cols-[9rem_1fr_auto] sm:items-start">
                             <span class="text-sm text-gray-500">
                                 <span class="block font-semibold text-gray-700">{{ $inquiry->created_at->format('M j, g:i A') }}</span>
-                                {{ $inquiry->user?->name ?? 'Visitor' }}
+                                {{ $inquiry->is_admin_test ? 'You (test)' : ($inquiry->user?->name ?? 'Visitor') }}
                             </span>
                             <span class="min-w-0">
                                 <span class="block truncate font-semibold text-gray-900">{{ $inquiry->question }}</span>
                                 <span class="mt-0.5 line-clamp-2 text-sm text-gray-600">{{ $inquiry->response }}</span>
                             </span>
-                            @if ($inquiry->was_fallback)
-                                <span class="badge badge-rejected justify-self-start sm:justify-self-end">Fallback</span>
-                            @else
-                                <span class="badge badge-confirmed justify-self-start sm:justify-self-end">Answered</span>
-                            @endif
+                            <span class="flex flex-wrap gap-1.5 justify-self-start sm:justify-self-end">
+                                @if ($inquiry->is_admin_test)
+                                    <span class="badge bg-sand-100 text-lagoon-900 ring-1 ring-sand-300">Admin test</span>
+                                @endif
+                                @if ($inquiry->was_fallback)
+                                    <span class="badge badge-rejected">Fallback</span>
+                                @else
+                                    <span class="badge badge-confirmed">Answered</span>
+                                @endif
+                            </span>
                         </a>
                     </li>
                 @endforeach
@@ -72,5 +79,9 @@
 
             <div class="mt-6">{{ $inquiries->links() }}</div>
         @endif
+        </div>
+
+        @include('admin.chatbot.partials.test-panel')
+        </div>
     </div>
 </x-app-layout>

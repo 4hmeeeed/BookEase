@@ -22,7 +22,7 @@ class ConsoleComposer
         $pending = Booking::where('status', BookingStatus::Pending)->count();
         $unread = $user->unreadNotifications()->count();
         $unanswered = $owner
-            ? ChatInquiry::where('was_fallback', true)->where('created_at', '>=', now()->subDays(7))->count()
+            ? ChatInquiry::fromGuests()->where('was_fallback', true)->where('created_at', '>=', now()->subDays(7))->count()
             : 0;
 
         $overview = $this->link('admin.dashboard', 'Overview', 'admin.dashboard', 'overview');

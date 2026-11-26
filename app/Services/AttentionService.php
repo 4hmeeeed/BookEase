@@ -147,7 +147,7 @@ class AttentionService
 
     private function chatbotGaps(): ?AttentionItem
     {
-        $count = ChatInquiry::where('was_fallback', true)->where('created_at', '>=', now()->subDays(7))->count();
+        $count = ChatInquiry::fromGuests()->where('was_fallback', true)->where('created_at', '>=', now()->subDays(7))->count();
 
         if ($count === 0) {
             return null;

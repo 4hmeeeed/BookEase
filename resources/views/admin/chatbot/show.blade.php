@@ -2,7 +2,11 @@
     <x-slot name="header">
         <x-page-header eyebrow="Chatbot audit log" title="Inquiry #{{ $inquiry->id }}">
             {{ $inquiry->created_at->format('l, M j, Y · g:i A') }} ·
-            {{ $inquiry->user ? $inquiry->user->name.' ('.$inquiry->user->email.')' : 'Visitor (not signed in)' }}
+            @if ($inquiry->is_admin_test)
+                Admin test{{ $inquiry->user ? ' by '.$inquiry->user->name : '' }}
+            @else
+                {{ $inquiry->user ? $inquiry->user->name.' ('.$inquiry->user->email.')' : 'Visitor (not signed in)' }}
+            @endif
         </x-page-header>
     </x-slot>
 

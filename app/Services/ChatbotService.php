@@ -47,7 +47,11 @@ class ChatbotService
         private readonly ConsoleNotifier $notifier,
     ) {}
 
-    public function ask(string $question, ?User $user, string $sessionId): ChatReply
+    /**
+     * @param  bool  $adminTest  the owner trying the assistant from the audit log:
+     *                           same answer path, logged as a test, no missed-question alert
+     */
+    public function ask(string $question, ?User $user, string $sessionId, bool $adminTest = false): ChatReply
     {
         $question = self::normalize($question);
         $context = $this->buildContext();
@@ -96,9 +100,10 @@ class ChatbotService
             'context_snapshot' => $context,
             'response' => $answer,
             'was_fallback' => $fallback,
+            'is_admin_test' => $adminTest,
         ]);
 
-        if ($fallback) {
+        if ($fallback && ! $adminTest) {
             $this->notifier->chatbotMissed();
         }
 

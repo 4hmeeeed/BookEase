@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\ChatInquiryFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +26,14 @@ class ChatInquiry extends Model
     {
         return [
             'was_fallback' => 'boolean',
+            'is_admin_test' => 'boolean',
         ];
+    }
+
+    /** Real guest and visitor questions, without the owner's test chats. */
+    public function scopeFromGuests(Builder $query): void
+    {
+        $query->where('is_admin_test', false);
     }
 
     public function user(): BelongsTo
