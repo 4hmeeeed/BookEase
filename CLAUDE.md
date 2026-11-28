@@ -41,7 +41,7 @@ Avoid generic purple gradients, overused glassmorphism, and cookie-cutter AI lay
 ## Core Business Rules
 1. **Availability uses half-open date intervals**
    - A booking holds dates from check_in (inclusive) to check_out (exclusive)
-   - Same-day changeover is allowed (12:00 NN checkout → 2:00 PM check-in)
+   - Same-day changeover is allowed (10:00 AM checkout → 10:00 AM check-in)
 
 2. **Blocking statuses:** pending, confirmed, checked_in
    - rejected, cancelled, checked_out release the dates

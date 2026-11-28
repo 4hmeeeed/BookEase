@@ -143,7 +143,7 @@ class ChatbotTest extends TestCase
         $this->assertStringNotContainsString('Jun 1, 2027', $context);
         $this->assertStringContainsString('The check-out date itself does not need to be free', $context);
 
-        $this->assertStringContainsString('Check-in time: 2:00 PM. Check-out time: 12:00 NN (noon).', $context);
+        $this->assertStringContainsString('Check-in time: 10:00 AM. Check-out time: 10:00 AM.', $context);
         $this->assertStringContainsString('50% down payment', $context);
         $this->assertStringContainsString('GCash or Maya', $context);
 

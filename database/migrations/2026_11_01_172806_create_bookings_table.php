@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
  * Matches Table 5.5 (Database Dictionary: bookings) of the thesis.
  *
  * A booking holds the half-open interval [check_in, check_out): the
- * check-out date itself is free for the next guest (12:00 NN out, 2:00 PM in).
+ * check-out date itself is free for the next guest (10:00 AM out, 10:00 AM in).
  */
 return new class extends Migration
 {

@@ -22,7 +22,7 @@ It is the resort's own booking desk, not an aggregator. Availability is live per
 
 ## Operating Context
 
-- Check-in is 2:00 PM and check-out 12:00 NN; the same day can be a changeover.
+- Check-in is 10:00 AM and check-out 10:00 AM; the same day can be a changeover.
 - A booking holds its dates while it is pending, confirmed or checked in.
 - Guests sign in at `/login`; staff and the owner sign in at `/staff/login`.
 

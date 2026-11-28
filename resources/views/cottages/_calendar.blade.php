@@ -9,12 +9,12 @@
     <div class="mt-4 grid grid-cols-2 gap-2">
         <div class="rounded-2xl border px-4 py-2.5 transition-colors duration-300"
              :class="! checkIn ? 'border-lagoon-400 bg-lagoon-50/60' : 'border-sand-200 bg-white'">
-            <p class="text-[0.65rem] font-semibold uppercase tracking-widest text-sand-600">Check-in · 2:00 PM</p>
+            <p class="text-[0.65rem] font-semibold uppercase tracking-widest text-sand-600">Check-in · {{ \App\Support\StayTimes::checkIn() }}</p>
             <p class="font-semibold text-lagoon-950" x-text="pretty(checkIn)">—</p>
         </div>
         <div class="rounded-2xl border px-4 py-2.5 transition-colors duration-300"
              :class="selectingCheckOut() ? 'border-lagoon-400 bg-lagoon-50/60' : 'border-sand-200 bg-white'">
-            <p class="text-[0.65rem] font-semibold uppercase tracking-widest text-sand-600">Check-out · 12:00 NN</p>
+            <p class="text-[0.65rem] font-semibold uppercase tracking-widest text-sand-600">Check-out · {{ \App\Support\StayTimes::checkOut() }}</p>
             <p class="font-semibold text-lagoon-950" x-text="pretty(checkOut)">—</p>
         </div>
     </div>

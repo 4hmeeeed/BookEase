@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Support\Money;
+use App\Support\StayTimes;
 use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -43,7 +44,7 @@ class BookingStatusChanged extends Notification
                 ->subject("Reservation {$b->reference_code} is confirmed · Labnasan Resort")
                 ->greeting("Good news, {$notifiable->name}!")
                 ->line("The resort confirmed your reservation {$b->reference_code}: {$stay}.")
-                ->line('Check-in is from '.$this->clock(config('bookease.check_in_time')).' and check-out is by '.$this->clock(config('bookease.check_out_time')).'.'),
+                ->line('Check-in is from '.StayTimes::checkIn().' and check-out is by '.StayTimes::checkOut().'.'),
             BookingStatus::Rejected => (new MailMessage)
                 ->subject("Reservation {$b->reference_code} was not approved · Labnasan Resort")
                 ->greeting("Hello {$notifiable->name},")
@@ -72,11 +73,5 @@ class BookingStatusChanged extends Notification
     private function day(CarbonImmutable $date): string
     {
         return $date->format('D, M j, Y');
-    }
-
-    /** '14:00' → '2:00 PM', '12:00' → '12:00 NN'. */
-    private function clock(?string $time): string
-    {
-        return $time === '12:00' ? '12:00 NN' : CarbonImmutable::createFromFormat('H:i', (string) $time)->format('g:i A');
     }
 }

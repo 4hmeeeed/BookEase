@@ -68,8 +68,8 @@
                     <div class="text-sm">
                         <span class="sounding text-cream/55">Times</span>
                         <dl class="tabular mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-cream/80">
-                            <dt>Check-in</dt><dd>2:00 PM</dd>
-                            <dt>Check-out</dt><dd>12:00 NN</dd>
+                            <dt>Check-in</dt><dd>{{ \App\Support\StayTimes::checkIn() }}</dd>
+                            <dt>Check-out</dt><dd>{{ \App\Support\StayTimes::checkOut() }}</dd>
                         </dl>
                     </div>
                 </div>

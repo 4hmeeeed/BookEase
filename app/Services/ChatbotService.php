@@ -12,6 +12,7 @@ use App\Models\ChatInquiry;
 use App\Models\Cottage;
 use App\Models\User;
 use App\Support\Money;
+use App\Support\StayTimes;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -179,8 +180,8 @@ class ChatbotService
                 : '   Booked nights (not available): none.';
         }
 
-        $checkIn = $this->clock(config('bookease.check_in_time'));
-        $checkOut = $this->clock(config('bookease.check_out_time'));
+        $checkIn = $this->clock(StayTimes::checkIn());
+        $checkOut = $this->clock(StayTimes::checkOut());
         $down = (int) config('bookease.payments.down_payment_percent');
 
         array_push($lines,
@@ -255,14 +256,10 @@ class ChatbotService
         return $date->format('D, M j, Y');
     }
 
-    /** '14:00' → '2:00 PM', '12:00' → '12:00 NN (noon)'. */
-    private function clock(?string $time): string
+    /** Spells out noon for the model: '12:00 NN' → '12:00 NN (noon)'. */
+    private function clock(string $time): string
     {
-        if ($time === '12:00') {
-            return '12:00 NN (noon)';
-        }
-
-        return CarbonImmutable::createFromFormat('H:i', (string) $time)->format('g:i A');
+        return $time === '12:00 NN' ? '12:00 NN (noon)' : $time;
     }
 
     private function contactLine(): string

@@ -35,8 +35,8 @@
                 <p class="mt-1.5 text-gray-700">
                     @switch($booking->status->value)
                         @case('pending') Your dates are held while the front desk reviews your request. {{ $payOnline || $transferOptions ? 'You can pay your down payment below with GCash or Maya.' : 'Payment is made in person at the resort’s front desk.' }} @break
-                        @case('confirmed') Check-in opens at 2:00 PM on {{ $booking->check_in->format('l, F j') }}. Keep your reference code handy. @break
-                        @case('checked_in') Check-out is by 12:00 NN on {{ $booking->check_out->format('l, F j') }}. @break
+                        @case('confirmed') Check-in opens at {{ \App\Support\StayTimes::checkIn() }} on {{ $booking->check_in->format('l, F j') }}. Keep your reference code handy. @break
+                        @case('checked_in') Check-out is by {{ \App\Support\StayTimes::checkOut() }} on {{ $booking->check_out->format('l, F j') }}. @break
                         @case('checked_out') We hope to welcome you back to Labnasan soon. @break
                         @default The dates have been released. You can book again any time.
                     @endswitch

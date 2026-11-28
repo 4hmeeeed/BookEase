@@ -22,7 +22,7 @@ use Throwable;
  * overlap only when   existing.check_in < requested.check_out
  *                 AND existing.check_out > requested.check_in
  * so a stay ending on the day another begins is NOT an overlap
- * (12:00 NN check-out → 2:00 PM check-in changeover).
+ * (10:00 AM check-out → 10:00 AM check-in changeover).
  *
  * Only pending, confirmed, and checked-in bookings hold dates.
  */

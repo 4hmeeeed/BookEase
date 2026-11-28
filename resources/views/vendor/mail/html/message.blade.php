@@ -21,21 +21,9 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-@php
-    // Times come from config (BOOKEASE_CHECK_IN_TIME / _OUT_TIME); noon reads "12:00 NN" as at the resort.
-    $clock = function (?string $time, string $fallback): string {
-        try {
-            $t = \Illuminate\Support\Carbon::createFromFormat('H:i', $time ?: $fallback);
-        } catch (\Throwable) {
-            $t = \Illuminate\Support\Carbon::createFromFormat('H:i', $fallback);
-        }
-
-        return $t->format('H:i') === '12:00' ? '12:00 NN' : $t->format('g:i A');
-    };
-@endphp
 Labnasan Resort · Barangay Bacubac, Basey, Samar
 <br>
-Check-in from {{ $clock(config('bookease.check_in_time'), '14:00') }} · Check-out by {{ $clock(config('bookease.check_out_time'), '12:00') }}
+Check-in from {{ \App\Support\StayTimes::checkIn() }} · Check-out by {{ \App\Support\StayTimes::checkOut() }}
 <br>
 © {{ date('Y') }} {{ config('app.name') }}
 </x-mail::footer>

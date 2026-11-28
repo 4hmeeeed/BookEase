@@ -12,12 +12,12 @@
             <div class="rounded-2xl bg-sand-50 p-3">
                 <dt class="text-[0.65rem] font-semibold uppercase tracking-widest text-sand-600">Check-in</dt>
                 <dd class="mt-0.5 font-semibold text-lagoon-950">{{ $checkIn->format('D, M j, Y') }}</dd>
-                <dd class="text-xs text-gray-500">from 2:00 PM</dd>
+                <dd class="text-xs text-gray-500">from {{ \App\Support\StayTimes::checkIn() }}</dd>
             </div>
             <div class="rounded-2xl bg-sand-50 p-3">
                 <dt class="text-[0.65rem] font-semibold uppercase tracking-widest text-sand-600">Check-out</dt>
                 <dd class="mt-0.5 font-semibold text-lagoon-950">{{ $checkOut->format('D, M j, Y') }}</dd>
-                <dd class="text-xs text-gray-500">by 12:00 NN</dd>
+                <dd class="text-xs text-gray-500">by {{ \App\Support\StayTimes::checkOut() }}</dd>
             </div>
         </dl>
 

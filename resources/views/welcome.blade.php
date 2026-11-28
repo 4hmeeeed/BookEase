@@ -60,13 +60,13 @@
                       class="dock depth grid gap-px overflow-hidden rounded-lg border border-lagoon-950/10 bg-lagoon-950/10 shadow-plate sm:grid-cols-2 lg:max-w-5xl lg:grid-cols-[1fr_1fr_0.8fr_auto]" style="--d: 18"
                       x-data="{ checkIn: '', checkOut: '' }">
                     <label class="group block bg-cream px-5 py-3.5 transition-colors focus-within:bg-white hover:bg-white">
-                        <span class="sounding text-lagoon-700">Check-in · 2:00 PM</span>
+                        <span class="sounding text-lagoon-700">Check-in · {{ \App\Support\StayTimes::checkIn() }}</span>
                         <input type="date" name="check_in" min="{{ $today }}" x-model="checkIn"
                                @change="if (checkOut && checkOut <= checkIn) checkOut = ''"
                                class="mt-1 block w-full border-0 bg-transparent p-0 text-base font-semibold text-lagoon-950 focus:ring-0">
                     </label>
                     <label class="group block bg-cream px-5 py-3.5 transition-colors focus-within:bg-white hover:bg-white">
-                        <span class="sounding text-lagoon-700">Check-out · 12:00 NN</span>
+                        <span class="sounding text-lagoon-700">Check-out · {{ \App\Support\StayTimes::checkOut() }}</span>
                         <input type="date" name="check_out" :min="checkIn || '{{ $today }}'" x-model="checkOut"
                                class="mt-1 block w-full border-0 bg-transparent p-0 text-base font-semibold text-lagoon-950 focus:ring-0">
                     </label>
@@ -236,11 +236,11 @@
                     <div class="bar bar-out absolute left-0 top-0 h-7 w-[40%] rounded-l-sm bg-lagoon-800"></div>
                     <div class="bar bar-in absolute right-0 top-0 h-7 w-[40%] rounded-r-sm bg-ocean-600"></div>
                     <div class="absolute left-[40%] top-0 h-7 w-[20%] bg-[repeating-linear-gradient(-45deg,rgb(11_35_36/0.12)_0_1px,transparent_1px_5px)]"></div>
-                    <span class="absolute left-[40%] top-9 -translate-x-full pr-2 text-xs font-semibold text-lagoon-900">Check-out 12:00 NN</span>
-                    <span class="absolute left-[60%] top-9 pl-2 text-xs font-semibold text-ocean-800">Check-in 2:00 PM</span>
+                    <span class="absolute left-[40%] top-9 -translate-x-full pr-2 text-xs font-semibold text-lagoon-900">Check-out {{ \App\Support\StayTimes::checkOut() }}</span>
+                    <span class="absolute left-[60%] top-9 pl-2 text-xs font-semibold text-ocean-800">Check-in {{ \App\Support\StayTimes::checkIn() }}</span>
                 </div>
                 <figcaption class="mt-6 max-w-2xl text-sm leading-relaxed text-gray-600">
-                    A stay holds its nights from check-in up to the morning of check-out, so one guest can leave at noon and the next can arrive at 2:00 PM the same day. Taken nights are blocked for everyone else.
+                    A stay holds its nights from check-in up to the morning of check-out, so one guest can leave by {{ \App\Support\StayTimes::checkOut() }} and the next can arrive from {{ \App\Support\StayTimes::checkIn() }} the same day. Taken nights are blocked for everyone else.
                 </figcaption>
             </figure>
 
@@ -252,8 +252,8 @@
                         ? ['GCash · Maya', 'Pay the down payment', 'Pay securely with GCash or Maya. We never see or store your wallet details, and every payment is verified directly with the payment provider.']
                         : ['Front desk', 'Pay at the resort', 'Pay in person at the front desk. Every payment is recorded on your booking, with an e-receipt you can download.'],
                     $payOnline
-                        ? ['From 2:00 PM', 'Arrive and unwind', 'Get your e-receipt right away, settle the balance, and check in from 2:00 PM.']
-                        : ['From 2:00 PM', 'Arrive and unwind', 'Settle any balance at the front desk and check in from 2:00 PM.'],
+                        ? ['From '.\App\Support\StayTimes::checkIn(), 'Arrive and unwind', 'Get your e-receipt right away, settle the balance, and check in from '.\App\Support\StayTimes::checkIn().'.']
+                        : ['From '.\App\Support\StayTimes::checkIn(), 'Arrive and unwind', 'Settle any balance at the front desk and check in from '.\App\Support\StayTimes::checkIn().'.'],
                 ] as [$when, $title, $copy])
                     <li class="group grid gap-2 border-b border-lagoon-950/15 py-7 transition-colors duration-300 hover:bg-white/70 sm:grid-cols-[11rem_1fr_1.4fr] sm:gap-8 sm:px-4">
                         <span class="sounding pt-2 text-coral-600">{{ $when }}</span>

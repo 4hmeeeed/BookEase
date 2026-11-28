@@ -71,8 +71,8 @@
                 <p class="mt-4 animate-fade-up rounded-2xl bg-coral-50 px-4 py-3 text-sm font-medium text-coral-800" role="alert">{{ $stayError }}</p>
             @elseif ($checkIn)
                 <p class="mt-4 text-sm text-gray-600">
-                    Showing units free from <strong class="text-lagoon-900">{{ $checkIn->format('D, M j') }}</strong> (2:00 PM)
-                    to <strong class="text-lagoon-900">{{ $checkOut->format('D, M j') }}</strong> (12:00 NN)
+                    Showing units free from <strong class="text-lagoon-900">{{ $checkIn->format('D, M j') }}</strong> ({{ \App\Support\StayTimes::checkIn() }})
+                    to <strong class="text-lagoon-900">{{ $checkOut->format('D, M j') }}</strong> ({{ \App\Support\StayTimes::checkOut() }})
                     · {{ $nights }} {{ Str::plural('night', $nights) }}
                 </p>
             @else

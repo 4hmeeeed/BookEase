@@ -15,7 +15,7 @@
                 ['pending', 'Pending requests', 'sand', 'Waiting for a decision'],
                 ['arrivals', 'Arrivals', 'lagoon', 'Confirmed, ready to check in'],
                 ['in_house', 'In house', 'ocean', 'Guests checked in now'],
-                ['departures', 'Departures', 'coral', 'Due to check out by 12:00 NN'],
+                ['departures', 'Departures', 'coral', 'Due to check out by '.\App\Support\StayTimes::checkOut()],
             ] as [$key, $label, $tone, $hint])
                 <a href="{{ route('staff.bookings.index', ['tab' => $key]) }}" x-tilt="3"
                    class="card tilt group block p-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-lagoon-400">
