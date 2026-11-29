@@ -10,12 +10,15 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * For hosting without cron (InfinityFree): once a page has been sent, run the
- * daily clean-up, at most once a day. On hosts with cron, keep
+ * daily clean-up (at most once a day) and the arrival reminders (at most once
+ * an hour). On hosts with cron, keep
  * BOOKEASE_CLEANUP_ON_REQUESTS=false and let the scheduler do it.
  */
 class RunDailyCleanup
 {
     public const LAST_RUN_KEY = 'maintenance:daily-cleanup';
+
+    public const REMINDERS_KEY = 'maintenance:arrival-reminders';
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -31,6 +34,11 @@ class RunDailyCleanup
         // Only the first request of the day gets to add the key.
         if (Cache::add(self::LAST_RUN_KEY, now()->toIso8601String(), now()->addDay())) {
             Artisan::call('notifications:prune-read');
+        }
+
+        // Arrival reminders: at most once an hour, so late confirmations are caught.
+        if (Cache::add(self::REMINDERS_KEY, now()->toIso8601String(), now()->addHour())) {
+            Artisan::call('bookings:send-arrival-reminders');
         }
     }
 }

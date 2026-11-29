@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\ArrivalReminderService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Artisan;
@@ -22,3 +23,13 @@ Artisan::command('notifications:prune-read', function () {
 })->purpose('Delete console alerts that were read more than 90 days ago');
 
 Schedule::command('notifications:prune-read')->daily();
+
+// Day-before arrival emails. Hourly, so a booking confirmed late in the day
+// still gets its reminder; each booking is emailed once.
+Artisan::command('bookings:send-arrival-reminders', function (ArrivalReminderService $reminders) {
+    $sent = $reminders->sendDue();
+
+    $this->info("Sent {$sent} arrival ".Str::plural('reminder', $sent).'.');
+})->purpose('Email confirmed guests the day before they check in');
+
+Schedule::command('bookings:send-arrival-reminders')->hourly();
