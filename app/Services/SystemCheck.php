@@ -13,8 +13,8 @@ use Throwable;
  */
 class SystemCheck
 {
-    /** PHP extensions the app needs (bcmath does all the money arithmetic). */
-    public const EXTENSIONS = ['bcmath', 'pdo_mysql', 'mbstring', 'openssl', 'fileinfo', 'tokenizer', 'ctype', 'curl', 'dom'];
+    /** PHP extensions the app needs (bcmath does all the money arithmetic; zip makes the backup). */
+    public const EXTENSIONS = ['bcmath', 'pdo_mysql', 'mbstring', 'openssl', 'fileinfo', 'tokenizer', 'ctype', 'curl', 'dom', 'zip'];
 
     /** Folders PHP must be able to write to. */
     public const WRITABLE = ['storage/framework/cache', 'storage/framework/sessions', 'storage/framework/views', 'storage/logs', 'storage/app/public', 'bootstrap/cache'];

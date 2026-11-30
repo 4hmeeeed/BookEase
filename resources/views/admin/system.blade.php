@@ -70,12 +70,37 @@
         </section>
 
         <section class="rounded-2xl border border-lagoon-950/10 bg-white p-6">
+            <h2 class="font-serif text-xl text-lagoon-950">Backup</h2>
+            <p class="mt-1 text-sm text-sand-700">
+                Downloads one .zip with the whole database and every uploaded photo and payment screenshot.
+                The hosting doesn't back up for you, so do this about once a week. It asks for your password again.
+            </p>
+            @php($backupFresh = $lastBackup && $lastBackup->created_at->gt(now()->subDays(\App\Models\DataBackup::OVERDUE_DAYS)))
+            <p class="mt-3 text-sm {{ $backupFresh ? 'text-lagoon-800' : 'font-semibold text-coral-700' }}">
+                @if ($lastBackup)
+                    Last backup {{ $lastBackup->created_at->diffForHumans() }}{{ $lastBackup->user ? ' by '.$lastBackup->user->name : '' }}
+                    ({{ $lastBackup->sizeForHumans() }}, {{ $lastBackup->files_count }} uploaded {{ \Illuminate\Support\Str::plural('file', $lastBackup->files_count) }}).
+                @else
+                    No backup yet.
+                @endif
+            </p>
+            <form method="POST" action="{{ route('admin.system.backup') }}" class="mt-4">
+                @csrf
+                <x-primary-button type="submit">Download backup</x-primary-button>
+            </form>
+            <p class="mt-3 text-xs text-sand-700">
+                The file holds guests' personal data. Keep it private, on your own computer or a private drive, and don't email it around.
+                To restore, import <code>database.sql</code> in phpMyAdmin; the README inside explains the rest.
+            </p>
+        </section>
+
+        <section class="rounded-2xl border border-lagoon-950/10 bg-white p-6">
             <h2 class="font-serif text-xl text-lagoon-950">Maintenance</h2>
             <p class="mt-1 text-sm text-sand-700">Each button asks for your password again.</p>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 @foreach ([
                     ['system.test-email', 'Send a test email', 'Sends a test message to your own address to prove email works.'],
-                    ['system.migrate', 'Run database updates', 'Applies database changes that came with an update. Back up the database first.'],
+                    ['system.migrate', 'Run database updates', 'Applies database changes that came with an update. Download a backup first.'],
                     ['system.clear-caches', 'Clear caches', 'Use after uploading new files, if pages look out of date.'],
                     ['system.cleanup', 'Run clean-up now', 'Deletes staff alerts that were read more than 90 days ago.'],
                 ] as [$route, $label, $help])

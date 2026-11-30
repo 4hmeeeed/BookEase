@@ -178,6 +178,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])
             Route::post('migrate', [SystemController::class, 'migrate'])->name('migrate');
             Route::post('clear-caches', [SystemController::class, 'clearCaches'])->name('clear-caches');
             Route::post('cleanup', [SystemController::class, 'cleanup'])->name('cleanup');
+            Route::post('backup', [SystemController::class, 'backup'])->name('backup');
         });
     });
 

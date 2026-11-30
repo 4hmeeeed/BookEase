@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\DataBackup;
 use App\Notifications\SystemTestEmail;
+use App\Services\DataBackupService;
 use App\Services\SystemCheck;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,6 +13,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 /**
@@ -21,7 +24,10 @@ class SystemController extends Controller
 {
     public function index(Request $request, SystemCheck $system): View
     {
-        return view('admin.system', ['checks' => $system->report($request)]);
+        return view('admin.system', [
+            'checks' => $system->report($request),
+            'lastBackup' => DataBackup::with('user')->latest('id')->first(),
+        ]);
     }
 
     public function testEmail(Request $request): RedirectResponse
@@ -37,6 +43,20 @@ class SystemController extends Controller
         }
 
         return back()->with('status', "Test email sent to {$owner->email}. If it hasn’t arrived in a few minutes, check the spam folder and the MAIL_ settings in .env.");
+    }
+
+    /** Downloads everything as one .zip; nothing is left on the server. */
+    public function backup(Request $request, DataBackupService $backups): BinaryFileResponse|RedirectResponse
+    {
+        try {
+            $path = $backups->create($request->user());
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'The backup could not be made: '.Str::limit($e->getMessage(), 300));
+        }
+
+        return response()->download($path, $backups->downloadName(), ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
     }
 
     public function migrate(): RedirectResponse

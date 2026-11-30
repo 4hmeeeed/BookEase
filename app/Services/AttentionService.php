@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\ChatInquiry;
+use App\Models\DataBackup;
 use App\Enums\PaymentProofStatus;
 use App\Models\PaymentProof;
 use App\Models\User;
@@ -35,6 +36,7 @@ class AttentionService
             $this->transfersToVerify(),
             $this->paymentsToReview($viewer),
             $this->chatbotGaps(),
+            $this->backupOverdue(),
         ]));
     }
 
@@ -142,6 +144,25 @@ class AttentionService
             tone: 'warning',
             text: $count.' online '.Str::plural('payment', $count).' arrived with the wrong amount',
             url: route('staff.notifications.index'),
+        );
+    }
+
+    /** The host keeps no backups, so remind the owner weekly once there's data worth keeping. */
+    private function backupOverdue(): ?AttentionItem
+    {
+        $last = DataBackup::max('created_at');
+
+        if (! Booking::exists() || ($last && CarbonImmutable::parse($last)->gt(now()->subDays(DataBackup::OVERDUE_DAYS)))) {
+            return null;
+        }
+
+        return new AttentionItem(
+            key: 'backup',
+            tone: 'info',
+            text: $last
+                ? 'Last data backup was '.CarbonImmutable::parse($last)->diffForHumans().'. Download a new one'
+                : 'Your data has never been backed up. Download a backup',
+            url: route('admin.system'),
         );
     }
 
