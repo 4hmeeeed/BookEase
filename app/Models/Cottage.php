@@ -30,6 +30,7 @@ class Cottage extends Model
     protected $fillable = [
         'name',
         'type',
+        'map_spot',
         'capacity',
         'price_per_night',
         'description',

@@ -39,6 +39,20 @@
         </div>
 
         <div>
+            <x-input-label for="map_spot" value="Spot on the beach map" />
+            <select id="map_spot" name="map_spot" class="field mt-1.5" @if($errors->has('map_spot')) aria-invalid="true" @endif>
+                <option value="">Not on the map</option>
+                @foreach (\App\Support\BeachMap::SPOTS as $spot => $spotLabel)
+                    <option value="{{ $spot }}" @selected(old('map_spot', $cottage->map_spot) === $spot)>
+                        {{ $spotLabel }}{{ isset($spotsTaken[$spot]) ? ' (now: '.$spotsTaken[$spot].')' : '' }}
+                    </option>
+                @endforeach
+            </select>
+            <p class="mt-1.5 text-xs text-gray-500">Guests tap this spot on the map to open this unit. Each spot holds one unit.</p>
+            <x-input-error :messages="$errors->get('map_spot')" class="mt-2" />
+        </div>
+
+        <div>
             <x-input-label for="description" value="Description" />
             <textarea id="description" name="description" rows="5" maxlength="5000" class="field mt-1.5"
                       placeholder="What makes this unit special: view, beds, amenities, and inclusions."

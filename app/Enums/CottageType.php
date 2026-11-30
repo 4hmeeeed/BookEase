@@ -8,10 +8,16 @@ enum CottageType: string
     case Room = 'room';
     case Villa = 'villa';
     case Cabana = 'cabana';
+    case BahayKubo = 'bahay_kubo';
+    case FunctionHall = 'function_hall';
 
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::BahayKubo => 'Bahay kubo',
+            self::FunctionHall => 'Function hall',
+            default => ucfirst($this->value),
+        };
     }
 
     /**

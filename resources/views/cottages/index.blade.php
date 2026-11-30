@@ -81,6 +81,29 @@
         </div>
     </section>
 
+    @if ($beachMap)
+        <section class="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8" aria-labelledby="beach-map-heading" x-reveal>
+            <div class="card grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-center">
+                <x-beach-map :spots="$beachMap" mode="guest" title="Map of Labnasan Resort. Tap a unit to open it." />
+                <div>
+                    <p class="text-[0.65rem] font-semibold uppercase tracking-widest text-sand-600">Find your spot</p>
+                    <h2 id="beach-map-heading" class="mt-1 font-serif text-2xl font-semibold text-lagoon-950">The beach at a glance</h2>
+                    <p class="mt-2 text-sm text-gray-600">
+                        Cottages line the left side, the two-storey bahay kubo sit on the right, with the karaoke stage and function hall in between.
+                        Tap any unit to see its photos, rates, and open dates.
+                    </p>
+                    @if ($checkIn)
+                        <ul class="mt-4 space-y-2 text-sm">
+                            <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-lagoon-800 bg-lagoon-200"></span> Free for your dates</li>
+                            <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-gray-400 bg-sand-100"></span> Booked for your dates</li>
+                        </ul>
+                    @endif
+                    <p class="mt-4 text-xs text-gray-500 sm:hidden">Swipe the map sideways to see all of it.</p>
+                </div>
+            </div>
+        </section>
+    @endif
+
     <section class="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
         @if ($cottages->isEmpty())
             <div class="card mx-auto mt-6 max-w-lg animate-pop-in p-10 text-center">

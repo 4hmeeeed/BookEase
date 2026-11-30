@@ -6,6 +6,7 @@ use App\Enums\CottageType;
 use App\Exceptions\InvalidStayException;
 use App\Models\Cottage;
 use App\Services\AvailabilityService;
+use App\Services\BeachMapService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -17,7 +18,7 @@ class CottageController extends Controller
 {
     public function __construct(private readonly AvailabilityService $availability) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, BeachMapService $map): View
     {
         // Public GET filters: silently ignore junk instead of redirecting.
         $guests = filter_var($request->query('guests'), FILTER_VALIDATE_INT, [
@@ -65,6 +66,8 @@ class CottageController extends Controller
             'quotes' => $quotes,
             'stayError' => $stayError,
             'today' => CarbonImmutable::today()->toDateString(),
+            // The whole beach, whatever the filters, so guests see where things are.
+            'beachMap' => $map->hasPlacedUnits() ? $map->forGuests($stay[0] ?? null, $stay[1] ?? null) : null,
         ]);
     }
 

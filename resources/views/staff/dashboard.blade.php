@@ -28,6 +28,22 @@
             @endforeach
         </div>
 
+        @if ($beachMap)
+            <section class="card grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_14rem] lg:items-center" aria-labelledby="beach-today-heading" x-reveal>
+                <x-beach-map :spots="$beachMap" mode="staff" title="Today on the beach. Tap an occupied unit to open its booking." />
+                <div>
+                    <h2 id="beach-today-heading" class="font-serif text-lg font-semibold text-lagoon-950">Today on the beach</h2>
+                    <p class="mt-1 text-sm text-gray-600">Tap a taken unit to open its booking.</p>
+                    <ul class="mt-4 space-y-2 text-sm">
+                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-ocean-800 bg-ocean-300"></span> In house</li>
+                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-lagoon-800 bg-lagoon-300"></span> Arriving (confirmed)</li>
+                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-sand-700 bg-sand-300"></span> Due out</li>
+                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-lagoon-700 bg-white"></span> Free</li>
+                    </ul>
+                </div>
+            </section>
+        @endif
+
         <div class="grid gap-6 lg:grid-cols-3">
             @foreach ([
                 ['Waiting for approval', $pending, 'pending', 'No requests waiting.', 'buoy'],

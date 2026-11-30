@@ -5,12 +5,13 @@ namespace App\Http\Controllers\Staff;
 use App\Enums\BookingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Services\BeachMapService;
 use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(BeachMapService $map): View
     {
         $today = CarbonImmutable::today()->toDateString();
 
@@ -37,6 +38,7 @@ class DashboardController extends Controller
             'arrivals' => $arrivals,
             'departures' => $departures,
             'pending' => $pending,
+            'beachMap' => $map->hasPlacedUnits() ? $map->forStaffToday() : null,
             'stats' => [
                 'pending' => Booking::where('status', BookingStatus::Pending)->count(),
                 'arrivals' => $arrivals->count(),

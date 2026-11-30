@@ -11,6 +11,7 @@ use App\Models\Booking;
 use App\Models\ChatInquiry;
 use App\Models\Cottage;
 use App\Models\User;
+use App\Support\BeachMap;
 use App\Support\Money;
 use App\Support\StayTimes;
 use Carbon\CarbonImmutable;
@@ -145,12 +146,13 @@ class ChatbotService
         $lastListed = $horizon->subDay();
 
         $cottages = Cottage::active()->orderBy('price_per_night')->orderBy('name')
-            ->get(['id', 'name', 'type', 'capacity', 'price_per_night', 'description']);
+            ->get(['id', 'name', 'type', 'map_spot', 'capacity', 'price_per_night', 'description']);
 
         $lines = [
             'TODAY: '.$this->day($today).' (Philippine time)',
             '',
             'ABOUT: Labnasan Resort is a beach resort in Basey, Samar, Philippines. Guests book its cottages and rooms on this website (BookEase).',
+            'GROUNDS: The sea runs along one side. A row of four cottages stands on the left, with the function hall further from the sea; the karaoke stage is in the middle; four two-storey bahay kubo stand on the right, two near the sea and two behind them. The Cottages page has a map.',
             '',
             'COTTAGES AND ROOMS (currently listed; rates are in Philippine pesos per night):',
         ];
@@ -169,6 +171,10 @@ class ChatbotService
                 Str::plural('guest', $cottage->capacity),
                 Money::format($cottage->price_per_night, withSymbol: false),
             );
+
+            if ($spot = BeachMap::label($cottage->map_spot)) {
+                $lines[] = '   Location on the grounds: '.$spot.'.';
+            }
 
             if (filled($cottage->description)) {
                 $lines[] = '   Description: '.$this->oneLine($cottage->description);
