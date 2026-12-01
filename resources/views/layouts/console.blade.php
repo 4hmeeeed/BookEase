@@ -31,5 +31,11 @@
         </div>
 
         @include('layouts.partials.console-tabbar')
+
+        {{-- The owner can chat as admin from any console page. The chatbot log
+             already has the same chat as its test panel, so no bubble there. --}}
+        @if (auth()->user()?->isAdmin() && ! request()->routeIs('admin.chatbot.index'))
+            <x-chatbot-widget console />
+        @endif
     </body>
 </html>

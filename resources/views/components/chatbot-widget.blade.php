@@ -2,7 +2,13 @@
     Floating inquiry chatbot. Answers come from ChatbotService (live resort data)
     and are rendered with x-text only, never as HTML.
 --}}
+@props(['console' => false])
+
 @php
+    // The owner chats as admin: same assistant and live data, but logged as an
+    // admin test (never guest traffic) and sharing the log page's test transcript.
+    $asAdmin = (bool) auth()->user()?->isAdmin();
+
     $suggestions = [
         'What cottages do you have?',
         'What time is check-in and check-out?',
@@ -11,10 +17,20 @@
     ];
 @endphp
 
-<div x-data="chatbot({ endpoint: @js(route('chatbot.ask')), maxLength: @js((int) config('bookease.chatbot.max_question_length', 500)) })"
+<div x-data="chatbot({
+         endpoint: @js($asAdmin ? route('admin.chatbot.try') : route('chatbot.ask')),
+         resetEndpoint: @js($asAdmin ? route('admin.chatbot.try.reset') : null),
+         storageKey: @js($asAdmin ? 'bookease.chat.admin.v1' : 'bookease.chat.v1'),
+         maxLength: @js((int) config('bookease.chatbot.max_question_length', 500)),
+     })"
      @keydown.escape.window="open && close()"
      @open-chatbot.window="show(); if ($event.detail?.question) ask($event.detail.question)"
-     class="fixed bottom-4 right-4 z-40 print:hidden sm:bottom-6 sm:right-6">
+     @class([
+         'fixed right-4 z-40 print:hidden sm:right-6',
+         // In the console, phones and tablets have the bottom tab bar: sit above it.
+         'bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6' => $console,
+         'bottom-4 sm:bottom-6' => ! $console,
+     ])>
 
     {{-- Panel --}}
     <section x-show="open" x-cloak
@@ -31,8 +47,11 @@
             <div class="graticule pointer-events-none absolute inset-0 text-cream/[0.06]" aria-hidden="true"></div>
             <div class="relative flex items-start justify-between gap-3">
                 <div>
+                    @if ($asAdmin)
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-lagoon-100/70">Chat as admin</p>
+                    @endif
                     <h2 id="chatbot-title" class="font-serif text-2xl">Ask Labnasan</h2>
-                    <p class="mt-0.5 text-xs text-lagoon-100/80">Answers from our current rates, calendar, and policies.</p>
+                    <p class="mt-0.5 text-xs text-lagoon-100/80">{{ $asAdmin ? 'Same answers guests get, from today’s live records. Logged as an admin test.' : 'Answers from our current rates, calendar, and policies.' }}</p>
                 </div>
                 <div class="flex shrink-0 items-center gap-1">
                     <button type="button" x-show="messages.length" @click="reset()"
