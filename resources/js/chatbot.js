@@ -58,6 +58,12 @@ export default ({ endpoint, maxLength = 500, storageKey = STORAGE_KEY, resetEndp
         init() {
             this.messages = storage.read();
             this.nextId = this.messages.reduce((max, m) => Math.max(max, m.id || 0), 0) + 1;
+
+            // An always-open chat (the owner's test panel) starts at the latest message, not the oldest.
+            this.$nextTick(() => {
+                const log = this.$refs.log;
+                if (log) log.scrollTop = log.scrollHeight;
+            });
         },
 
         get remaining() {

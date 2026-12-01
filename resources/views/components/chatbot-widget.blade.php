@@ -41,9 +41,15 @@
              x-transition:leave-start="translate-y-0 scale-100 opacity-100"
              x-transition:leave-end="translate-y-3 scale-95 opacity-0"
              id="chatbot-panel" role="dialog" aria-modal="false" aria-labelledby="chatbot-title"
-             class="absolute bottom-[4.5rem] right-0 flex max-h-[min(36rem,calc(100dvh-7rem))] w-[min(24rem,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-lg border border-lagoon-950/10 bg-cream shadow-plate">
+             @class([
+                 'absolute bottom-[4.5rem] right-0 flex w-[min(24rem,calc(100vw-2rem))] origin-bottom-right flex-col overflow-hidden rounded-lg border border-lagoon-950/10 bg-cream shadow-plate',
+                 // In the console, stay clear of the top bar (and of the tab bar on phones).
+                 'max-h-[min(36rem,calc(100dvh-14rem))] lg:max-h-[min(36rem,calc(100dvh-10rem))]' => $console,
+                 'max-h-[min(36rem,calc(100dvh-7rem))]' => ! $console,
+             ])>
 
-        <header class="relative overflow-hidden bg-lagoon-950 px-5 pb-4 pt-5 text-cream">
+        {{-- Header and form keep their size; only the conversation scrolls. --}}
+        <header class="relative shrink-0 overflow-hidden bg-lagoon-950 px-5 pb-4 pt-5 text-cream">
             <div class="graticule pointer-events-none absolute inset-0 text-cream/[0.06]" aria-hidden="true"></div>
             <div class="relative flex items-start justify-between gap-3">
                 <div>
@@ -70,7 +76,7 @@
 
         {{-- Conversation --}}
         <div x-ref="log" role="log" aria-live="polite" aria-relevant="additions"
-             class="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
+             class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
 
             <div class="flex animate-fade-up gap-2.5 [animation-duration:.45s]">
                 <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-lagoon-100 text-lagoon-800" aria-hidden="true">
@@ -128,7 +134,7 @@
         </div>
 
         {{-- Composer --}}
-        <form @submit.prevent="send()" class="border-t border-sand-200 bg-white/80 px-3 pb-3 pt-3">
+        <form @submit.prevent="send()" class="shrink-0 border-t border-sand-200 bg-white/80 px-3 pb-3 pt-3">
             <div class="flex items-end gap-2">
                 <label for="chatbot-input" class="sr-only">Your question</label>
                 <textarea id="chatbot-input" x-ref="input" x-model="draft" rows="1"

@@ -22,7 +22,7 @@
 
         <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <div class="min-w-0">
-        <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <div class="flex flex-col gap-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
             <nav class="flex flex-wrap gap-1" aria-label="Log filters">
                 @foreach (['all' => 'All questions', 'fallback' => 'Fallback only', 'tests' => 'Admin tests'] as $key => $label)
                     <a href="{{ route('admin.chatbot.index', array_filter(['filter' => $key === 'all' ? null : $key, 'q' => $search])) }}"
@@ -34,7 +34,7 @@
                 @endforeach
             </nav>
 
-            <form method="GET" class="relative w-full xl:w-72">
+            <form method="GET" class="relative w-full 2xl:w-72">
                 @if ($filter !== 'all')
                     <input type="hidden" name="filter" value="{{ $filter }}">
                 @endif

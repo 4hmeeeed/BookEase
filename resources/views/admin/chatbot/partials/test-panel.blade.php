@@ -21,7 +21,8 @@
        })"
        class="card flex max-h-[min(40rem,calc(100dvh-8rem))] animate-fade-up flex-col overflow-hidden p-0 [animation-delay:120ms] lg:sticky lg:top-24">
 
-    <header class="relative overflow-hidden bg-lagoon-950 px-5 pb-4 pt-5 text-cream">
+    {{-- Header and form keep their size; only the conversation scrolls. --}}
+    <header class="relative shrink-0 overflow-hidden bg-lagoon-950 px-5 pb-4 pt-5 text-cream">
         <div class="graticule pointer-events-none absolute inset-0 text-cream/[0.06]" aria-hidden="true"></div>
         <div class="relative flex items-start justify-between gap-3">
             <div>
@@ -38,7 +39,7 @@
     </header>
 
     <div x-ref="log" role="log" aria-live="polite" aria-relevant="additions"
-         class="min-h-[14rem] flex-1 space-y-3 overflow-y-auto overscroll-contain bg-cream px-4 py-4">
+         class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-cream px-4 py-4">
 
         <div x-show="!messages.length" class="space-y-3">
             <p class="text-sm leading-relaxed text-gray-600">Ask what a guest would ask. Try one of these:</p>
@@ -83,7 +84,7 @@
         </div>
     </div>
 
-    <form @submit.prevent="send()" class="border-t border-sand-200 bg-white px-3 pb-3 pt-3">
+    <form @submit.prevent="send()" class="shrink-0 border-t border-sand-200 bg-white px-3 pb-3 pt-3">
         <div class="flex items-end gap-2">
             <label for="test-assistant-input" class="sr-only">Test question</label>
             <textarea id="test-assistant-input" x-ref="input" x-model="draft" rows="1"
