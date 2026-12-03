@@ -28,6 +28,9 @@
         @case('chatbot')
             <path d="M4 5h16v11H9l-5 4V5Z" /><path d="M8 9h8M8 12h5" />
             @break
+        @case('live')
+            <path d="M3.5 5.5h11v8h-6l-3.5 3v-3H3.5Z" /><path d="M14.5 9.5h6v8h-1.5v3l-3.5-3h-4.5v-4" />
+            @break
         @case('bell')
             <path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15Z" /><path d="M10 20.5a2 2 0 0 0 4 0" />
             @break

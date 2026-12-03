@@ -5,6 +5,7 @@ namespace App\View\Composers;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\ChatInquiry;
+use App\Services\LiveChatService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -33,6 +34,7 @@ class ConsoleComposer
         $staff = $this->link('admin.staff.index', 'Staff', 'admin.staff.*', 'staff');
         $reports = $this->link('admin.reports.index', 'Reports', 'admin.reports.*', 'reports');
         $chatbot = $this->link('admin.chatbot.index', 'Chatbot log', 'admin.chatbot.*', 'chatbot', $unanswered);
+        $liveChats = $this->link('staff.chats.index', 'Live chats', 'staff.chats.*', 'live', app(LiveChatService::class)->activeCount() ?: null);
         $alerts = $this->link('staff.notifications.index', 'Alerts', 'staff.notifications.*', 'bell', $unread);
 
         $view->with('console', [
@@ -43,16 +45,16 @@ class ConsoleComposer
             'groups' => $owner
                 ? [
                     ['label' => null, 'links' => [$overview]],
-                    ['label' => 'Today', 'links' => [$frontDesk, $bookings]],
+                    ['label' => 'Today', 'links' => [$frontDesk, $bookings, $liveChats]],
                     ['label' => 'Manage', 'links' => [$cottages, $policies, $staff]],
                     ['label' => 'Insights', 'links' => [$reports, $chatbot]],
                 ]
                 : [
-                    ['label' => 'Today', 'links' => [$frontDesk, $bookings]],
+                    ['label' => 'Today', 'links' => [$frontDesk, $bookings, $liveChats]],
                 ],
             // Phones: three tabs plus "More" (the sheet holds the rest).
             'tabs' => $owner ? [$overview, $bookings, $alerts] : [$frontDesk, $bookings, $alerts],
-            'more' => $owner ? [$frontDesk, $cottages, $policies, $staff, $reports, $chatbot] : [],
+            'more' => $owner ? [$frontDesk, $liveChats, $cottages, $policies, $staff, $reports, $chatbot] : [$liveChats],
         ]);
     }
 

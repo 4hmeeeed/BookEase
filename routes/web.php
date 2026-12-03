@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\ResortPolicyController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SystemController;
 use App\Http\Controllers\ChatbotController;
+use App\Http\Controllers\Staff\LiveChatController;
 use App\Http\Controllers\CottageAvailabilityController;
 use App\Http\Controllers\CottageController;
 use App\Http\Controllers\DashboardController;
@@ -49,6 +50,8 @@ Route::middleware('throttle:60,1')->group(function () {
 // Inquiry chatbot: open to visitors, CSRF-protected, rate limited, logged.
 // The paths avoid the word "chat": InfinityFree answers any URL containing it with a 403.
 Route::post('/ask', ChatbotController::class)->middleware('throttle:chatbot')->name('chatbot.ask');
+// Staff replies when the owner or staff took over the chat (contingency live chat).
+Route::get('/ask/updates', [ChatbotController::class, 'updates'])->middleware('throttle:chatbot-updates')->name('chatbot.updates');
 
 /*
 |--------------------------------------------------------------------------
@@ -137,6 +140,15 @@ Route::middleware(['auth', 'verified', 'role:staff,admin'])
         Route::get('/bookings/{booking}/proofs/{proof}/screenshot', [StaffPaymentProofController::class, 'screenshot'])->name('proofs.screenshot');
         Route::post('/bookings/{booking}/proofs/{proof}/verify', [StaffPaymentProofController::class, 'verify'])->name('proofs.verify');
         Route::post('/bookings/{booking}/proofs/{proof}/reject', [StaffPaymentProofController::class, 'reject'])->name('proofs.reject');
+
+        // Live chats: the owner or staff take over a guest's chatbot conversation.
+        // (No "chat" in the path: InfinityFree's firewall blocks such URLs.)
+        Route::get('/conversations', [LiveChatController::class, 'index'])->name('chats.index');
+        Route::get('/conversations/{conversation}', [LiveChatController::class, 'show'])->name('chats.show');
+        Route::get('/conversations/{conversation}/feed', [LiveChatController::class, 'feed'])->middleware('throttle:40,1')->name('chats.feed');
+        Route::post('/conversations/{conversation}/take-over', [LiveChatController::class, 'takeOver'])->name('chats.take-over');
+        Route::post('/conversations/{conversation}/reply', [LiveChatController::class, 'reply'])->middleware('throttle:30,1')->name('chats.reply');
+        Route::post('/conversations/{conversation}/release', [LiveChatController::class, 'release'])->name('chats.release');
 
         // The console bell: list, a cheap background check, the dropdown, open, clear.
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

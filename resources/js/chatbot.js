@@ -10,6 +10,12 @@ const MAX_KEPT = 30;
 // The backend may fall back to a lighter model, so answers can take 10–40 s.
 const SLOW_AFTER_MS = 8000; // show "still checking…" after this
 const GIVE_UP_AFTER_MS = 75000; // abort a stalled request (PHP allows 120 s)
+// Live chat (owner/staff took over): check for replies every 5 s while someone
+// is answering, every 20 s for half an hour after the guest's last message,
+// never while the tab is hidden, so the hosting's daily request limit is safe.
+const LIVE_POLL_MS = 5000;
+const IDLE_POLL_MS = 20000;
+const WATCH_FOR_MS = 30 * 60 * 1000;
 
 const makeStorage = (key) => ({
     read() {
@@ -37,14 +43,32 @@ const makeStorage = (key) => ({
     },
 });
 
+const readMeta = (key) => {
+    try {
+        return JSON.parse(window.sessionStorage.getItem(key) || '{}') || {};
+    } catch {
+        return {};
+    }
+};
+
+const writeMeta = (key, meta) => {
+    try {
+        window.sessionStorage.setItem(key, JSON.stringify(meta));
+    } catch {
+        /* storage blocked: live updates still work on this page */
+    }
+};
+
 const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 
 /**
  * storageKey: separate transcripts for the guest widget and the owner's test panel.
  * resetEndpoint: optional POST on "Start over", so the server forgets the chat's history too.
+ * updatesEndpoint: the guest widget's check for staff replies (live chat); off for the owner's test chat.
  */
-export default ({ endpoint, maxLength = 500, storageKey = STORAGE_KEY, resetEndpoint = null }) => {
+export default ({ endpoint, maxLength = 500, storageKey = STORAGE_KEY, resetEndpoint = null, updatesEndpoint = null }) => {
     const storage = makeStorage(storageKey);
+    const metaKey = `${storageKey}.live`;
 
     return {
         open: false,
@@ -54,10 +78,26 @@ export default ({ endpoint, maxLength = 500, storageKey = STORAGE_KEY, resetEndp
         messages: [],
         maxLength,
         nextId: 1,
+        liveWith: null, // 'the owner' or 'resort staff' while a person is answering
+        popup: '',
+        unseen: 0,
+        lastReplyId: 0,
+        lastActiveAt: 0,
+        pollTimer: null,
 
         init() {
             this.messages = storage.read();
             this.nextId = this.messages.reduce((max, m) => Math.max(max, m.id || 0), 0) + 1;
+
+            if (updatesEndpoint) {
+                const meta = readMeta(metaKey);
+                this.liveWith = meta.liveWith || null;
+                this.lastReplyId = meta.lastReplyId || 0;
+                this.lastActiveAt = meta.lastActiveAt || 0;
+                document.addEventListener('visibilitychange', () => this.schedule(document.hidden ? null : 300));
+                // Carry on across pages: check soon if the guest was chatting recently.
+                this.schedule(1500);
+            }
 
             // An always-open chat (the owner's test panel) starts at the latest message, not the oldest.
             this.$nextTick(() => {
@@ -76,6 +116,8 @@ export default ({ endpoint, maxLength = 500, storageKey = STORAGE_KEY, resetEndp
 
         show() {
             this.open = true;
+            this.unseen = 0;
+            this.popup = '';
             this.$nextTick(() => {
                 this.scrollToEnd();
                 this.$refs.input?.focus();
@@ -98,6 +140,61 @@ export default ({ endpoint, maxLength = 500, storageKey = STORAGE_KEY, resetEndp
                 }).catch(() => { /* the old history expires on its own after 30 minutes */ });
             }
             this.$refs.input?.focus();
+        },
+
+        saveMeta() {
+            writeMeta(metaKey, { liveWith: this.liveWith, lastReplyId: this.lastReplyId, lastActiveAt: this.lastActiveAt });
+        },
+
+        /** A person took over (or handed back): say so in the chat and, if it's closed, pop up. */
+        setLive(live) {
+            const withWhom = live?.with || null;
+            if (withWhom && withWhom !== this.liveWith) {
+                this.push('notice', `You’re now chatting with ${withWhom}.`);
+                this.notify(`You’re now chatting with ${withWhom}.`);
+            } else if (!withWhom && this.liveWith) {
+                this.push('notice', 'The resort assistant is answering again.');
+            }
+            this.liveWith = withWhom;
+            this.saveMeta();
+        },
+
+        notify(text) {
+            if (this.open) return;
+            this.unseen += 1;
+            this.popup = text;
+        },
+
+        schedule(delay = undefined) {
+            clearTimeout(this.pollTimer);
+            if (!updatesEndpoint || document.hidden || delay === null) return;
+            const watching = this.liveWith || Date.now() - this.lastActiveAt < WATCH_FOR_MS;
+            if (!watching) return;
+            this.pollTimer = setTimeout(() => this.poll(), delay ?? (this.liveWith ? LIVE_POLL_MS : IDLE_POLL_MS));
+        },
+
+        async poll() {
+            try {
+                const response = await fetch(`${updatesEndpoint}?after=${this.lastReplyId}`, {
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin',
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    // The notice first, then the reply that came with it.
+                    this.setLive(data.live);
+                    (data.replies || []).forEach((reply) => {
+                        if (reply.id <= this.lastReplyId) return;
+                        this.lastReplyId = reply.id;
+                        this.push('staff', reply.text, { from: reply.from });
+                        this.notify(`${reply.from}: ${reply.text}`);
+                    });
+                    this.saveMeta();
+                }
+            } catch {
+                /* offline for a moment: try again on the next tick */
+            }
+            this.schedule();
         },
 
         push(role, text, extra = {}) {
@@ -128,6 +225,10 @@ export default ({ endpoint, maxLength = 500, storageKey = STORAGE_KEY, resetEndp
             this.draft = '';
             this.push('user', question);
             this.sending = true;
+            if (updatesEndpoint) {
+                this.lastActiveAt = Date.now();
+                this.saveMeta();
+            }
             this.slow = false;
 
             const slowTimer = setTimeout(() => {
@@ -155,7 +256,11 @@ export default ({ endpoint, maxLength = 500, storageKey = STORAGE_KEY, resetEndp
                 const data = await response.json().catch(() => ({}));
 
                 if (response.ok && typeof data.answer === 'string') {
+                    this.setLive(null);
                     this.push('bot', data.answer, { fallback: Boolean(data.fallback) });
+                } else if (response.ok && data.live) {
+                    // A person has the chat: the message went to them; their reply comes by polling.
+                    this.setLive(data.live);
                 } else if (response.status === 429) {
                     this.push('error', data.message || 'You’re sending questions quickly. Please wait a moment.');
                 } else if (response.status === 419) {
@@ -174,6 +279,7 @@ export default ({ endpoint, maxLength = 500, storageKey = STORAGE_KEY, resetEndp
                 clearTimeout(giveUpTimer);
                 this.sending = false;
                 this.slow = false;
+                this.schedule();
                 this.$nextTick(() => this.$refs.input?.focus());
             }
         },

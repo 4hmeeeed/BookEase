@@ -20,6 +20,7 @@
 <div x-data="chatbot({
          endpoint: @js($asAdmin ? route('admin.chatbot.try') : route('chatbot.ask')),
          resetEndpoint: @js($asAdmin ? route('admin.chatbot.try.reset') : null),
+         updatesEndpoint: @js($asAdmin ? null : route('chatbot.updates')),
          storageKey: @js($asAdmin ? 'bookease.chat.admin.v1' : 'bookease.chat.v1'),
          maxLength: @js((int) config('bookease.chatbot.max_question_length', 500)),
      })"
@@ -74,6 +75,18 @@
             </div>
         </header>
 
+        {{-- A person took over the chat (owner/staff live chat) --}}
+        <div x-show="liveWith" x-cloak role="status"
+             x-transition:enter="transition duration-300 ease-spring motion-reduce:duration-0"
+             x-transition:enter-start="-translate-y-2 opacity-0" x-transition:enter-end="translate-y-0 opacity-100"
+             class="flex shrink-0 items-center gap-2 border-b border-ocean-200 bg-ocean-50 px-4 py-2.5 text-sm font-semibold text-ocean-900">
+            <span class="relative flex h-2.5 w-2.5" aria-hidden="true">
+                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-ocean-400 opacity-70 motion-reduce:animate-none"></span>
+                <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-ocean-500"></span>
+            </span>
+            <span x-text="'You’re now chatting with ' + liveWith + '.'"></span>
+        </div>
+
         {{-- Conversation --}}
         <div x-ref="log" role="log" aria-live="polite" aria-relevant="additions"
              class="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
@@ -97,22 +110,32 @@
             </div>
 
             <template x-for="message in messages" :key="message.id">
-                <div class="flex animate-fade-up gap-2.5 [animation-duration:.4s]" :class="message.role === 'user' ? 'justify-end' : ''">
+                <div>
+                <template x-if="message.role === 'notice'">
+                    <p class="mx-auto w-fit animate-fade-up rounded-full bg-ocean-50 px-3 py-1 text-center text-xs font-semibold text-ocean-800 ring-1 ring-ocean-200 [animation-duration:.4s]" x-text="message.text"></p>
+                </template>
+                <div x-show="message.role !== 'notice'" class="flex animate-fade-up gap-2.5 [animation-duration:.4s]" :class="message.role === 'user' ? 'justify-end' : ''">
                     <template x-if="message.role !== 'user'">
                         <span class="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full"
-                              :class="message.role === 'error' ? 'bg-coral-100 text-coral-700' : 'bg-lagoon-100 text-lagoon-800'" aria-hidden="true">
+                              :class="message.role === 'error' ? 'bg-coral-100 text-coral-700' : (message.role === 'staff' ? 'bg-ocean-600 text-cream' : 'bg-lagoon-100 text-lagoon-800')" aria-hidden="true">
+                            <svg x-show="message.role === 'staff'" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="3.5" /><path stroke-linecap="round" d="M5 20a7 7 0 0 1 14 0" /></svg>
                             <svg x-show="message.role === 'bot'" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15c2 0 2-1.5 4.5-1.5S10 15 12 15s2.5-1.5 4.5-1.5S19 15 21 15M3 19c2 0 2-1.5 4.5-1.5S10 19 12 19s2.5-1.5 4.5-1.5S19 19 21 19M12 3v7M8.5 6.5 12 3l3.5 3.5" /></svg>
                             <svg x-show="message.role === 'error'" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M12 8v5M12 16.5v.5" /><circle cx="12" cy="12" r="9" /></svg>
                         </span>
                     </template>
-                    <div class="max-w-[85%] whitespace-pre-line break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed"
+                    <div class="max-w-[85%]">
+                    <p x-show="message.role === 'staff'" class="mb-1 px-1 text-[11px] font-semibold uppercase tracking-wider text-ocean-800" x-text="message.from"></p>
+                    <div class="whitespace-pre-line break-words rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed"
                          :class="{
+                            'rounded-tl-md bg-ocean-600 text-cream shadow-sm': message.role === 'staff',
                             'rounded-br-md bg-lagoon-800 text-cream': message.role === 'user',
                             'rounded-tl-md border border-sand-200 bg-white text-gray-800 shadow-sm': message.role === 'bot' && !message.fallback,
                             'rounded-tl-md border border-sand-300 bg-sand-50 text-gray-800': message.role === 'bot' && message.fallback,
                             'rounded-tl-md border border-coral-200 bg-coral-50 text-coral-900': message.role === 'error',
                          }"
                          x-text="message.text"></div>
+                    </div>
+                </div>
                 </div>
             </template>
 
@@ -141,7 +164,7 @@
                           :maxlength="maxLength"
                           @keydown.enter="if (!$event.shiftKey) { $event.preventDefault(); send(); }"
                           @input="$el.style.height = 'auto'; $el.style.height = Math.min($el.scrollHeight, 112) + 'px'"
-                          placeholder="Ask about rates, dates, or policies…"
+                          :placeholder="liveWith ? 'Message ' + liveWith + '…' : 'Ask about rates, dates, or policies…'"
                           class="field max-h-28 min-h-[2.75rem] flex-1 resize-none !py-2.5 text-sm"></textarea>
                 <button type="submit" :disabled="sending || !draft.trim()"
                         class="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-lagoon-800 text-cream transition-[background-color,transform,opacity,box-shadow] duration-200 ease-out-soft hover:bg-lagoon-700 active:scale-90 active:shadow-press disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
@@ -156,12 +179,27 @@
         </form>
     </section>
 
+    {{-- Pop-up while the chat is closed: someone took over or replied --}}
+    <button type="button" x-show="popup && !open" x-cloak @click="show()"
+            x-transition:enter="transition duration-300 ease-spring motion-reduce:duration-0"
+            x-transition:enter-start="translate-y-3 scale-95 opacity-0" x-transition:enter-end="translate-y-0 scale-100 opacity-100"
+            x-transition:leave="transition duration-150 ease-out-soft" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+            class="absolute bottom-[4.5rem] right-0 w-[min(18rem,calc(100vw-2rem))] rounded-lg border border-ocean-200 bg-white p-3.5 text-left shadow-plate"
+            role="status" aria-live="polite">
+        <span class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ocean-800">
+            <span class="h-2 w-2 rounded-full bg-ocean-500" aria-hidden="true"></span>Labnasan Resort
+        </span>
+        <span class="mt-1 line-clamp-3 block text-sm text-gray-800" x-text="popup"></span>
+        <span class="mt-1.5 block text-xs font-semibold text-lagoon-700">Open chat &rarr;</span>
+    </button>
+
     {{-- Launcher --}}
     <button type="button" x-ref="launcher" @click="toggle()"
             :aria-expanded="open.toString()" aria-controls="chatbot-panel"
             :aria-label="open ? 'Close chat' : 'Ask the resort assistant'"
             class="group relative grid h-14 w-14 animate-pop-in place-items-center rounded-full bg-lagoon-950 text-cream shadow-lift ring-1 ring-cream/20 transition-[transform,background-color,box-shadow] duration-300 ease-out-soft [animation-delay:900ms] hover:-translate-y-0.5 hover:bg-lagoon-800 active:translate-y-0 active:scale-95">
-        <span class="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5" x-show="!open && !messages.length" aria-hidden="true">
+        <span class="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-cream bg-ocean-500 px-1 text-[10px] font-bold text-cream" x-show="!open && unseen" x-cloak x-text="unseen" aria-hidden="true"></span>
+        <span class="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5" x-show="!open && !messages.length && !unseen" aria-hidden="true">
             <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-coral-400 opacity-70 motion-reduce:animate-none"></span>
             <span class="relative inline-flex h-3.5 w-3.5 rounded-full border-2 border-cream bg-coral-500"></span>
         </span>

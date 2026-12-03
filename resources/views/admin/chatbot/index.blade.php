@@ -60,13 +60,15 @@
                             </span>
                             <span class="min-w-0">
                                 <span class="block truncate font-semibold text-gray-900">{{ $inquiry->question }}</span>
-                                <span class="mt-0.5 line-clamp-2 text-sm text-gray-600">{{ $inquiry->response }}</span>
+                                <span class="mt-0.5 line-clamp-2 text-sm text-gray-600">{{ $inquiry->for_staff ? 'Sent to the person who took over the chat.' : $inquiry->response }}</span>
                             </span>
                             <span class="flex flex-wrap gap-1.5 justify-self-start sm:justify-self-end">
                                 @if ($inquiry->is_admin_test)
                                     <span class="badge bg-sand-100 text-lagoon-900 ring-1 ring-sand-300">Admin test</span>
                                 @endif
-                                @if ($inquiry->was_fallback)
+                                @if ($inquiry->for_staff)
+                                    <span class="badge badge-checked-in">To staff</span>
+                                @elseif ($inquiry->was_fallback)
                                     <span class="badge badge-rejected">Fallback</span>
                                 @else
                                     <span class="badge badge-confirmed">Answered</span>

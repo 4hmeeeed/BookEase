@@ -27,6 +27,7 @@ class ChatInquiry extends Model
         return [
             'was_fallback' => 'boolean',
             'is_admin_test' => 'boolean',
+            'for_staff' => 'boolean',
         ];
     }
 

@@ -4,10 +4,12 @@ import Alpine from 'alpinejs';
 import stayCalendar from './stay-calendar';
 import chatbot from './chatbot';
 import consoleBell from './console-bell';
+import liveDesk from './live-desk';
 
 Alpine.data('stayCalendar', stayCalendar);
 Alpine.data('chatbot', chatbot);
 Alpine.data('consoleBell', consoleBell);
+Alpine.data('liveDesk', liveDesk);
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;

@@ -366,6 +366,9 @@ class ChatbotService
         return ChatInquiry::query()
             ->where('session_id', $sessionId)
             ->where('was_fallback', false)
+            // Messages the guest sent to staff during a takeover had no bot answer.
+            ->where('for_staff', false)
+            ->whereNotNull('response')
             ->where('created_at', '>=', now()->subMinutes((int) config('bookease.chatbot.history_minutes', 30)))
             ->latest('id')
             ->limit($turns)

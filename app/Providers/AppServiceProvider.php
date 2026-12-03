@@ -87,6 +87,14 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // The chat window checking for staff replies: every 5 s at most while
+        // someone is answering, every 20 s otherwise. Generous, but bounded.
+        RateLimiter::for('chatbot-updates', function (Request $request) {
+            $chat = $request->session()->get('chatbot_id');
+
+            return Limit::perMinute(20)->by(is_string($chat) ? 'chat:'.$chat : 'ip:'.$request->ip());
+        });
+
         // Sign-ups and reset emails, per IP address. Each guest account may hold
         // only a few pending requests, so scripted sign-ups must be limited too.
         // Generous, because many mobile users share one carrier IP address.

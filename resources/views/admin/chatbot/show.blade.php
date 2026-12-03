@@ -12,12 +12,19 @@
 
     <div class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_26rem] lg:px-8">
         <div class="space-y-6">
-            <a href="{{ route('admin.chatbot.index') }}" class="link-underline text-sm font-semibold text-lagoon-800">← Back to the log</a>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <a href="{{ route('admin.chatbot.index') }}" class="link-underline text-sm font-semibold text-lagoon-800">← Back to the log</a>
+                @if ($inquiry->session_id && ! $inquiry->is_admin_test)
+                    <a href="{{ route('staff.chats.show', $inquiry->session_id) }}" class="btn-ghost">Open as live chat</a>
+                @endif
+            </div>
 
             <section class="card animate-fade-up p-6">
                 <div class="flex items-center justify-between gap-3">
                     <h2 class="eyebrow">This exchange</h2>
-                    @if ($inquiry->was_fallback)
+                    @if ($inquiry->for_staff)
+                        <span class="badge badge-checked-in">Sent to staff</span>
+                    @elseif ($inquiry->was_fallback)
                         <span class="badge badge-rejected">Fallback text shown</span>
                     @else
                         <span class="badge badge-confirmed">Answered by the model</span>
@@ -28,7 +35,7 @@
                 <p class="mt-1 whitespace-pre-line break-words text-gray-900">{{ $inquiry->question }}</p>
 
                 <p class="mt-5 text-xs font-semibold uppercase tracking-wider text-gray-500">Answer</p>
-                <p class="mt-1 whitespace-pre-line break-words rounded-2xl bg-sand-50 p-4 text-gray-800">{{ $inquiry->response }}</p>
+                <p class="mt-1 whitespace-pre-line break-words rounded-2xl bg-sand-50 p-4 text-gray-800">{{ $inquiry->for_staff ? 'No assistant answer: the owner or staff had taken over this chat. Open it as a live chat to see their replies.' : $inquiry->response }}</p>
             </section>
 
             @if ($conversation->count() > 1)
