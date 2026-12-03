@@ -64,10 +64,10 @@ class ChatInquiry extends Model
             str_contains($last, 'empty answer') => 'Empty answer',
             str_contains($last, 'could not connect') => 'No connection',
             str_contains($last, 'HTTP 404') => 'Model retired',
-            (bool) preg_match('/HTTP 5\d\d/', $last) => 'Gemini busy',
+            (bool) preg_match('/HTTP (5\d\d|498)/', $last) => 'Overloaded',
             (bool) preg_match('/HTTP 4\d\d/', $last) => 'Request refused',
             str_contains($last, 'blocked') => 'Safety filter',
-            str_contains($last, 'switched off'), str_contains($last, 'No Gemini') => 'Not set up',
+            str_contains($last, 'switched off'), str_contains($last, 'is configured') => 'Not set up',
             default => 'Guardrail',
         };
     }

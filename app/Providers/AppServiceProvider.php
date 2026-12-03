@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Chatbot\GeminiClient;
+use App\Chatbot\GroqClient;
+use App\Chatbot\LanguageModel;
+use App\Chatbot\LanguageModelChain;
 use App\Mail\BrevoTransport;
 use App\Models\Booking;
 use App\Models\Cottage;
@@ -63,6 +66,32 @@ class AppServiceProvider extends ServiceProvider
             totalTimeout: (int) config('services.gemini.total_timeout', 40),
             thinking: (string) config('services.gemini.thinking', ''),
         ));
+
+        $this->app->bind(GroqClient::class, fn () => new GroqClient(
+            apiKey: config('services.groq.api_key'),
+            model: (string) config('services.groq.model'),
+            baseUrl: (string) config('services.groq.base_url'),
+            timeout: (int) config('services.groq.timeout', 15),
+            maxOutputTokens: (int) config('services.groq.max_output_tokens', 1024),
+            fallbackModels: array_values((array) config('services.groq.fallback_models', [])),
+            totalTimeout: (int) config('bookease.chatbot.total_timeout', 40),
+            reasoningEffort: (string) config('services.groq.reasoning_effort', ''),
+        ));
+
+        // The assistant asks the providers in CHATBOT_PROVIDERS order; one without a key is skipped.
+        $this->app->bind(LanguageModelChain::class, fn (Application $app) => new LanguageModelChain(
+            collect((array) config('bookease.chatbot.providers', ['groq', 'gemini']))
+                ->map(fn ($name) => match (strtolower(trim((string) $name))) {
+                    'groq' => $app->make(GroqClient::class),
+                    'gemini' => $app->make(GeminiClient::class),
+                    default => null,
+                })
+                ->filter()
+                ->values()
+                ->all(),
+            totalTimeout: (int) config('bookease.chatbot.total_timeout', 40),
+        ));
+        $this->app->bind(LanguageModel::class, LanguageModelChain::class);
     }
 
     public function boot(): void

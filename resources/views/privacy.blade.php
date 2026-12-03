@@ -86,7 +86,7 @@
                         @if ($payOnline)
                             <li class="flex gap-3"><span class="{{ $dot }}" aria-hidden="true"></span><span>the payment provider, for online payments</span></li>
                         @endif
-                        <li class="flex gap-3"><span class="{{ $dot }}" aria-hidden="true"></span><span>Google’s Gemini service, which receives the text of your questions to draft the assistant’s answers</span></li>
+                        <li class="flex gap-3"><span class="{{ $dot }}" aria-hidden="true"></span><span>Groq, and Google’s Gemini service as its backup, which receive the text of your questions to draft the assistant’s answers</span></li>
                     </ul>
                     <p class="mt-3">We never sell your personal data.</p>
                 </section>

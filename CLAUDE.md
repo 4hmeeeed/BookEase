@@ -11,7 +11,7 @@ BookEase is a web-based booking and management system with AI chatbot and e-wall
 - MySQL / MariaDB
 - Blade + Tailwind CSS + Alpine.js
 - Laravel Breeze (Blade stack) for authentication
-- Google Gemini API (RAG chatbot)
+- Groq API, OpenAI-compatible (RAG chatbot; decision, Dec 2026: gpt-oss-120b on Groq's free plan answers first, Google Gemini API is the automatic backup)
 - GCash/Maya by direct wallet transfer with staff verification
 - No React, Vue, Livewire, or Inertia unless explicitly requested later
 

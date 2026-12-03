@@ -188,7 +188,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         // "Test the assistant" on the log page (still no "chat" in the URL, see /ask above).
         Route::post('inquiries/try', [ChatInquiryController::class, 'ask'])->middleware('throttle:chatbot')->name('chatbot.try');
         Route::post('inquiries/try/reset', [ChatInquiryController::class, 'resetTest'])->name('chatbot.try.reset');
-        Route::post('inquiries/check-gemini', [ChatInquiryController::class, 'checkGemini'])->middleware('throttle:6,1')->name('chatbot.check-gemini');
+        Route::post('inquiries/check-connection', [ChatInquiryController::class, 'checkConnection'])->middleware('throttle:6,1')->name('chatbot.check-connection');
 
         // Server checks and maintenance (stands in for SSH on InfinityFree).
         Route::get('system', [SystemController::class, 'index'])->name('system');

@@ -44,13 +44,15 @@
                         </ul>
                         <p class="mt-2 text-xs text-coral-900/80">
                             @switch($inquiry->failureTag())
-                                @case('Rate-limited') Gemini’s quota for this API key ran out. Waiting usually helps; for more, use another key or turn on billing in Google AI Studio. @break
-                                @case('Timed out') Gemini took longer than the time limit. Shorter thinking (GEMINI_THINKING=low) or a higher GEMINI_TIMEOUT helps. @break
-                                @case('Empty answer') The model used its whole budget thinking. Lower GEMINI_THINKING or raise GEMINI_MAX_OUTPUT_TOKENS. @break
-                                @case('Gemini busy') Google’s servers were overloaded. It usually passes within minutes. @break
-                                @case('No connection') The website couldn’t reach Google at that moment. @break
-                                @case('Model retired') The model name no longer exists. Update GEMINI_MODEL in the site settings. @break
-                                @case('Request refused') Google refused the request (often the API key or a setting). @break
+                                @case('Rate-limited') The AI service’s free limit for this key ran out for now (Groq counts per minute and per day). It resets by itself; meanwhile the next model or provider takes over. @break
+                                @case('Timed out') The model took longer than the time limit (GROQ_TIMEOUT, GEMINI_TIMEOUT). It usually passes; less thinking (GROQ_REASONING_EFFORT=low, GEMINI_THINKING=low) helps. @break
+                                @case('Empty answer') The model used its whole budget thinking. Lower GROQ_REASONING_EFFORT or GEMINI_THINKING, or raise GROQ_MAX_OUTPUT_TOKENS or GEMINI_MAX_OUTPUT_TOKENS. @break
+                                @case('Overloaded') The AI service’s servers were overloaded. It usually passes within minutes. @break
+                                @case('No connection') The website couldn’t reach the AI service at that moment. @break
+                                @case('Model retired') That model name no longer exists. Pick one from “Check now” and update GROQ_MODEL or GEMINI_MODEL in the site settings. @break
+                                @case('Request refused') The AI service refused the request, often because of the API key or a setting. “Check now” shows which. @break
+                                @case('Safety filter') The AI service’s safety filter blocked the answer. @break
+                                @case('Not set up') No AI API key is set, or the assistant is switched off (GROQ_API_KEY, GEMINI_API_KEY, CHATBOT_ENABLED in the site settings). @break
                                 @default The assistant’s safety checks held this answer back.
                             @endswitch
                         </p>
@@ -64,12 +66,12 @@
                                 <li class="break-words">{{ $attempt }}</li>
                             @endforeach
                         </ul>
-                        <p class="mt-2 text-xs text-gray-600">The first model didn’t answer, so a backup model did. Use “Check now” on the log page to see which models Google is answering right now.</p>
+                        <p class="mt-2 text-xs text-gray-600">The first model didn’t answer, so a backup did. Use “Check now” on the log page to see which models are answering right now.</p>
                     </div>
                 @endif
                 @if ($inquiry->answered_by || $inquiry->response_ms)
                     <p class="mt-3 text-xs text-gray-500">
-                        {{ $inquiry->answered_by ? 'Answered by '.$inquiry->answered_by : 'Gemini was asked' }}{{ $inquiry->response_ms !== null ? ' in '.number_format($inquiry->response_ms / 1000, 1).' s' : '' }}
+                        {{ $inquiry->answered_by ? 'Answered by '.$inquiry->answered_by : 'The AI was asked' }}{{ $inquiry->response_ms !== null ? ' in '.number_format($inquiry->response_ms / 1000, 1).' s' : '' }}
                     </p>
                 @endif
 

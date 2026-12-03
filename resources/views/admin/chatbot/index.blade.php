@@ -20,7 +20,7 @@
             @endforeach
         </dl>
 
-        @include('admin.chatbot.partials.gemini-check')
+        @include('admin.chatbot.partials.connection-check')
 
         <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <div class="min-w-0">

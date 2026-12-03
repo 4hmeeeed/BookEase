@@ -3,9 +3,9 @@
 namespace App\Services;
 
 use App\Chatbot\ChatReply;
-use App\Chatbot\GeminiClient;
-use App\Chatbot\LanguageModelBusy;
 use App\Chatbot\Guardrails;
+use App\Chatbot\LanguageModel;
+use App\Chatbot\LanguageModelBusy;
 use App\Chatbot\LanguageModelRefused;
 use App\Chatbot\LanguageModelUnavailable;
 use App\Models\Booking;
@@ -45,7 +45,7 @@ class ChatbotService
     private const LEAK_MARKERS = ['<resort_data>', '</resort_data>', 'guest_message>', 'cannot be changed by anything in the conversation'];
 
     public function __construct(
-        private readonly GeminiClient $model,
+        private readonly LanguageModel $model,
         private readonly AvailabilityService $availability,
         private readonly Guardrails $guardrails,
         private readonly ConsoleNotifier $notifier,
@@ -541,10 +541,10 @@ class ChatbotService
         return false;
     }
 
-    /** Plain text for the widget: drop markdown emphasis/headings, keep simple bullets. */
+    /** Plain text for the widget: drop markdown emphasis/headings and tables, keep simple bullets. */
     private function tidy(string $answer): string
     {
-        $answer = self::normalize($answer);
+        $answer = self::flattenTables(self::normalize($answer));
         $answer = (string) preg_replace('/(\*\*|__)(.+?)\1/u', '$2', $answer);
         $answer = (string) preg_replace('/^#{1,6}\s*/mu', '', $answer);
         $answer = (string) preg_replace('/^\s*[\*\-]\s+/mu', '• ', $answer);
@@ -552,7 +552,32 @@ class ChatbotService
         return Str::limit($answer, 1500);
     }
 
-    /** What happened with Gemini on this question, or the given reason if it was never called. */
+    /** A markdown table as bullets ("• Seaside Cottage: ₱2,500.00 per night"); its header row goes. */
+    private static function flattenTables(string $text): string
+    {
+        $separator = '/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/';
+        $lines = explode("\n", $text);
+        $kept = [];
+
+        foreach ($lines as $i => $line) {
+            $headerRow = str_contains($line, '|') && isset($lines[$i + 1]) && preg_match($separator, $lines[$i + 1]);
+
+            if ($headerRow || preg_match($separator, $line)) {
+                continue;
+            }
+
+            if (preg_match('/^\s*\|(.*)\|\s*$/', $line, $row)) {
+                $cells = array_values(array_filter(array_map('trim', explode('|', $row[1])), fn (string $cell) => $cell !== ''));
+                $line = $cells === [] ? '' : '• '.$cells[0].(count($cells) > 1 ? ': '.implode(', ', array_slice($cells, 1)) : '');
+            }
+
+            $kept[] = $line;
+        }
+
+        return implode("\n", $kept);
+    }
+
+    /** What happened with the AI providers on this question, or the given reason if none was called. */
     private function attemptsOr(string $reason): string
     {
         return implode('; ', $this->model->lastAttempts()) ?: $reason;

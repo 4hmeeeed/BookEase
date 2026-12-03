@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Chatbot\GeminiClient;
+use App\Chatbot\LanguageModelChain;
 use App\Chatbot\LanguageModelUnavailable;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChatbotQuestionRequest;
@@ -88,26 +88,39 @@ class ChatInquiryController extends Controller
         ]);
     }
 
+    /** Seconds "Check now" may take in all: the free host stops PHP at about a minute. */
+    private const CHECK_SECONDS = 45;
+
     /**
-     * "Check now": does Google answer each configured model right now, and
-     * which other text models could stand in when one is overloaded.
+     * "Check now": does each provider (Groq, Gemini) answer each configured
+     * model right now, and which other text models could stand in when one is
+     * overloaded or retired. A provider without a key is reported, not asked.
      */
-    public function checkGemini(GeminiClient $gemini): RedirectResponse
+    public function checkConnection(LanguageModelChain $models): RedirectResponse
     {
-        if (! $gemini->isConfigured()) {
-            return redirect()->route('admin.chatbot.index')
-                ->with('gemini_check', ['error' => 'No Gemini API key is set (GEMINI_API_KEY in the site settings), so the assistant can’t answer.']);
+        $deadline = microtime(true) + self::CHECK_SECONDS;
+        $providers = [];
+
+        foreach ($models->clients() as $client) {
+            $provider = ['name' => $client->name()];
+
+            if (! $client->isConfigured()) {
+                $provider['error'] = "No {$client->name()} API key is set ({$client->keySetting()} in the site settings), so the assistant skips it.";
+            } else {
+                $provider['models'] = $client->checkModels($deadline);
+
+                try {
+                    $provider['available'] = $client->availableModels();
+                } catch (LanguageModelUnavailable $e) {
+                    $provider['list_error'] = $e->getMessage();
+                }
+            }
+
+            $providers[] = $provider;
         }
 
-        $check = ['at' => now()->format('g:i A'), 'models' => $gemini->checkModels()];
-
-        try {
-            $check['available'] = $gemini->availableModels();
-        } catch (LanguageModelUnavailable $e) {
-            $check['list_error'] = $e->getMessage();
-        }
-
-        return redirect()->route('admin.chatbot.index')->with('gemini_check', $check);
+        return redirect()->route('admin.chatbot.index')
+            ->with('ai_check', ['at' => now()->format('g:i A'), 'providers' => $providers]);
     }
 
     /** "Start over" in the test panel: the next question begins a new chat with no history. */

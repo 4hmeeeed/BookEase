@@ -95,6 +95,12 @@ return [
     'chatbot' => [
         'enabled' => (bool) env('CHATBOT_ENABLED', true),
 
+        // AI providers in the order they are asked; one without an API key is skipped.
+        'providers' => array_values(array_filter(array_map('trim', explode(',', (string) env('CHATBOT_PROVIDERS', 'groq,gemini'))))),
+
+        // Seconds for every provider and model together: well before the free host stops PHP at about a minute.
+        'total_timeout' => (int) env('CHATBOT_TOTAL_TIMEOUT', env('GEMINI_TOTAL_TIMEOUT', 40)),
+
         'max_question_length' => 500,
 
         // Per signed-in user, or per IP address for visitors.
