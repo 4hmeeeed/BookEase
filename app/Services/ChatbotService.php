@@ -184,9 +184,11 @@ class ChatbotService
         $horizon = $today->addDays(max(1, (int) config('bookease.chatbot.availability_days', 120)));
         $lastListed = $horizon->subDay();
 
-        $cottages = Cottage::active()->orderBy('price_per_night')->orderBy('name')
+        [$cottages, $byTheHour] = Cottage::active()->orderBy('price_per_night')->orderBy('name')
             ->with('mapPlace')
-            ->get(['id', 'name', 'type', 'map_place_id', 'map_floor', 'capacity', 'price_per_night', 'description', 'amenities']);
+            ->get(['id', 'name', 'type', 'map_place_id', 'map_floor', 'capacity', 'price_per_night', 'description', 'amenities'])
+            ->partition(fn (Cottage $cottage) => $cottage->bookedByTheNight());
+        $cottages = $cottages->values();
 
         [$firstCheckIn, $lastCheckIn] = $this->availability->checkInRange();
         $saturday = $today->isSaturday() ? $today : $today->next(CarbonImmutable::SATURDAY);
@@ -224,17 +226,7 @@ class ChatbotService
                 Money::format($cottage->price_per_night, withSymbol: false),
             );
 
-            if ($cottage->mapPlace) {
-                $lines[] = '   Location on the grounds: '.$this->oneLine($cottage->mapPlace->describe($cottage->map_floor)).'.';
-            }
-
-            if (filled($cottage->description)) {
-                $lines[] = '   Description: '.$this->oneLine($cottage->description);
-            }
-
-            if (filled($cottage->amenities)) {
-                $lines[] = '   Amenities: '.$this->oneLine(implode(', ', $cottage->amenities)).'.';
-            }
+            array_push($lines, ...$this->unitDetails($cottage));
 
             $booked = $this->availability->bookedNights($cottage, $today, $horizon);
             $bookedByUnit[$cottage->name] = array_flip($booked);
@@ -242,6 +234,16 @@ class ChatbotService
             $lines[] = $ranges
                 ? '   Booked nights (not available): '.implode('; ', $ranges).'.'
                 : '   Booked nights (not available): none.';
+        }
+
+        // The function hall: rented by the hour, never booked here, so no booked nights.
+        if ($byTheHour->isNotEmpty()) {
+            $lines[] = '';
+            $lines[] = 'RENTED BY THE HOUR (not booked on this website; guests reserve by contacting the resort):';
+            foreach ($byTheHour as $place) {
+                $lines[] = sprintf('- %s (%s), PHP %s per hour.', $this->oneLine($place->name), $place->type->label(), Money::format($place->price_per_night, withSymbol: false));
+                array_push($lines, ...$this->unitDetails($place));
+            }
         }
 
         // Ready-made answers to "is anything free on…", so the model looks them up instead of reasoning.
@@ -376,6 +378,30 @@ class ChatbotService
     private function clock(string $time): string
     {
         return $time === '12:00 NN' ? '12:00 NN (noon)' : $time;
+    }
+
+    /**
+     * A unit's location, description and amenities, as indented lines.
+     *
+     * @return list<string>
+     */
+    private function unitDetails(Cottage $cottage): array
+    {
+        $lines = [];
+
+        if ($cottage->mapPlace) {
+            $lines[] = '   Location on the grounds: '.$this->oneLine($cottage->mapPlace->describe($cottage->map_floor)).'.';
+        }
+
+        if (filled($cottage->description)) {
+            $lines[] = '   Description: '.$this->oneLine($cottage->description);
+        }
+
+        if (filled($cottage->amenities)) {
+            $lines[] = '   Amenities: '.$this->oneLine(implode(', ', $cottage->amenities)).'.';
+        }
+
+        return $lines;
     }
 
     private function contactLine(): string

@@ -69,6 +69,7 @@ class AvailabilityService
 
         return Cottage::query()
             ->active()
+            ->nightly()
             ->forGuests($guests)
             ->whereDoesntHave('bookings', fn (Builder $q) => $q->blocking()->overlapping($in, $out));
     }

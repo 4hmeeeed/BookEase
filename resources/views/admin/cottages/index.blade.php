@@ -60,14 +60,14 @@
                                 @endif
                             </div>
                             <p class="mt-1 text-sm text-gray-600">
-                                {{ $cottage->type->label() }} · up to {{ $cottage->capacity }} {{ Str::plural('guest', $cottage->capacity) }}
+                                {{ $cottage->type->label() }} · {{ $cottage->bookedByTheNight() ? 'up to '.$cottage->capacity.' '.Str::plural('guest', $cottage->capacity) : 'reserved by contacting the resort' }}
                             </p>
                         </div>
 
                         <div class="flex items-center justify-between gap-4 sm:justify-end">
                             <p class="text-right">
                                 <span class="block text-xl font-semibold tabular-nums tracking-tight text-lagoon-950">{{ $cottage->formatted_price }}</span>
-                                <span class="block text-xs text-gray-500">per night</span>
+                                <span class="block text-xs text-gray-500">per {{ $cottage->rateUnit() }}</span>
                             </p>
 
                             <div class="flex items-center gap-1">

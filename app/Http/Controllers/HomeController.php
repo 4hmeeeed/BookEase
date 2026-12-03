@@ -18,7 +18,7 @@ class HomeController extends Controller
 {
     public function __invoke(AvailabilityService $availability, BeachMapService $map): View
     {
-        $cottages = Cottage::query()->active()->orderBy('price_per_night')->orderBy('name')->get();
+        $cottages = Cottage::query()->active()->nightly()->orderBy('price_per_night')->orderBy('name')->get();
 
         return view('welcome', [
             'cottages' => $cottages->take(5),

@@ -40,7 +40,7 @@ class CottageController extends Controller
 
         $query = $stay
             ? $this->availability->availableCottages($stay[0], $stay[1], $guests)
-            : Cottage::query()->active()->forGuests($guests);
+            : Cottage::query()->active()->nightly()->forGuests($guests);
 
         $cottages = $query
             ->ofType($type)
@@ -91,6 +91,7 @@ class CottageController extends Controller
                 'checkOut' => $this->dateParam($request->query('check_out')),
             ],
             'others' => Cottage::active()
+                ->nightly()
                 ->whereKeyNot($cottage->getKey())
                 ->orderBy('price_per_night')
                 ->limit(3)

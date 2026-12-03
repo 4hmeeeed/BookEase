@@ -25,15 +25,17 @@
             <div>
                 <x-input-label for="capacity" value="Max guests" />
                 <x-text-input id="capacity" name="capacity" type="number" min="1" max="100" class="mt-1.5" :value="old('capacity', $cottage->capacity)" required />
+                <p class="mt-1.5 text-xs text-gray-500">Not shown for a function hall.</p>
                 <x-input-error :messages="$errors->get('capacity')" class="mt-2" />
             </div>
 
             <div>
-                <x-input-label for="price_per_night" value="Nightly rate" />
+                <x-input-label for="price_per_night" value="Rate" />
                 <div class="relative mt-1.5">
                     <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-gray-500">₱</span>
                     <x-text-input id="price_per_night" name="price_per_night" inputmode="decimal" class="pl-8" :value="old('price_per_night', $cottage->price_per_night)" required placeholder="2500.00" />
                 </div>
+                <p class="mt-1.5 text-xs text-gray-500">Per night. For a function hall, per hour: it’s reserved by contacting the resort, not online.</p>
                 <x-input-error :messages="$errors->get('price_per_night')" class="mt-2" />
             </div>
         </div>

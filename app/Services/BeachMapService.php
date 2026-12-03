@@ -42,6 +42,11 @@ class BeachMapService
             : null;
 
         return $this->entries(function (Cottage $cottage) use ($freeIds, $checkIn, $checkOut) {
+            if (! $cottage->bookedByTheNight()) {
+                // the function hall: rented by the hour, so stay dates say nothing about it
+                return ['status' => null, 'url' => route('cottages.show', $cottage), 'booking' => null];
+            }
+
             $dates = $checkIn && $checkOut
                 ? ['check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString()]
                 : [];
@@ -77,6 +82,10 @@ class BeachMapService
             ->groupBy('cottage_id');
 
         return $this->entries(function (Cottage $cottage) use ($bookings, $today) {
+            if (! $cottage->bookedByTheNight()) {
+                return ['status' => null, 'url' => null, 'booking' => null]; // hall reservations aren't in BookEase
+            }
+
             $here = $bookings->get($cottage->id, collect());
 
             // A guest still in the unit outranks the one arriving after them.

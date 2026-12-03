@@ -14,9 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * A bookable unit: cottage, room, villa, or cabana.
+ * A unit: cottage, room, villa, cabana or bahay kubo, booked online by the
+ * night; or the function hall, rented by the hour and reserved by contacting
+ * the resort (see CottageType::bookedByTheNight()).
  *
- * @property string $price_per_night 2-decimal numeric string (use App\Support\Money)
+ * @property string $price_per_night 2-decimal numeric string (use App\Support\Money); per hour for the hall
  */
 class Cottage extends Model
 {
@@ -78,6 +80,23 @@ class Cottage extends Model
         $query->where('is_active', true);
     }
 
+    /** Units booked online by the night: everything but the function hall. */
+    public function scopeNightly(Builder $query): void
+    {
+        $query->where('type', '!=', CottageType::FunctionHall->value);
+    }
+
+    public function bookedByTheNight(): bool
+    {
+        return $this->type?->bookedByTheNight() ?? true;
+    }
+
+    /** 'night' or 'hour'. */
+    public function rateUnit(): string
+    {
+        return $this->type?->rateUnit() ?? 'night';
+    }
+
     /** Units that can hold at least this many guests. */
     public function scopeForGuests(Builder $query, ?int $guests): void
     {
@@ -99,5 +118,11 @@ class Cottage extends Model
     protected function formattedPrice(): Attribute
     {
         return Attribute::get(fn () => Money::format($this->price_per_night));
+    }
+
+    /** "₱500.00/night", or "₱200.00/hour" for the function hall. */
+    protected function rateLabel(): Attribute
+    {
+        return Attribute::get(fn () => Money::format($this->price_per_night).'/'.$this->rateUnit());
     }
 }

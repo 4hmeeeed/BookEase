@@ -26,7 +26,7 @@ class ReservationController extends Controller
      */
     public function create(Request $request, Cottage $cottage): View|RedirectResponse
     {
-        abort_unless($cottage->is_active, 404);
+        abort_unless($cottage->is_active && $cottage->bookedByTheNight(), 404);
         $this->authorize('create', Booking::class);
 
         try {

@@ -38,6 +38,10 @@ class BookingService
             throw new InvalidStayException('This unit is not available for booking.');
         }
 
+        if (! $cottage->bookedByTheNight()) {
+            throw new InvalidStayException("The {$cottage->name} is rented by the hour. Reserve it by contacting the resort.");
+        }
+
         [$in, $out] = $this->availability->validateStay($data['check_in'], $data['check_out']);
 
         $guests = (int) $data['guests_count'];

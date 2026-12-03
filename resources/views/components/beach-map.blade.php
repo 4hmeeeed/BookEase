@@ -42,7 +42,7 @@
         }
         [$fill, $stroke, $caption] = $statuses[$spot['status']] ?? [null, null, null];
         if ($mode === 'guest' && $caption === null) {
-            $caption = \App\Support\Money::format($cottage->price_per_night).'/night';
+            $caption = $cottage->rate_label;
         }
         $label = $cottage->name.($caption ? ', '.$caption : '')
             .($spot['booking'] ? ' ('.$spot['booking']->user->name.', '.$spot['booking']->reference_code.')' : '')

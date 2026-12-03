@@ -122,7 +122,7 @@ class ReportService
             'arrivals' => Booking::where('status', BookingStatus::Confirmed)->where('check_in', $today)->count(),
             'in_house' => Booking::where('status', BookingStatus::CheckedIn)->count(),
             'departures' => Booking::where('status', BookingStatus::CheckedIn)->where('check_out', '<=', $today)->count(),
-            'units' => Cottage::active()->count(),
+            'units' => Cottage::active()->nightly()->count(),
             'owing_count' => $owingCount,
             'owing_total' => $balance,
         ];
@@ -158,6 +158,7 @@ class ReportService
         }
 
         $units = Cottage::query()
+            ->nightly() // occupancy is nights; the hourly function hall isn't booked here
             ->where(fn ($q) => $q->where('is_active', true)->orWhereIn('id', array_keys($byCottage)))
             ->orderBy('name')
             ->get(['id', 'name', 'type', 'capacity', 'price_per_night', 'is_active']);

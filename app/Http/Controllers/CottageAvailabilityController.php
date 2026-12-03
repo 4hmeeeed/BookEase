@@ -23,7 +23,7 @@ class CottageAvailabilityController extends Controller
      */
     public function month(Request $request, Cottage $cottage): JsonResponse
     {
-        abort_unless($cottage->is_active, 404);
+        abort_unless($cottage->is_active && $cottage->bookedByTheNight(), 404);
 
         $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('month'))
             ? CarbonImmutable::createFromFormat('!Y-m', $request->query('month'))
@@ -43,7 +43,7 @@ class CottageAvailabilityController extends Controller
      */
     public function quote(Request $request, Cottage $cottage): JsonResponse
     {
-        abort_unless($cottage->is_active, 404);
+        abort_unless($cottage->is_active && $cottage->bookedByTheNight(), 404);
 
         try {
             [$in, $out] = $this->availability->validateStay(
