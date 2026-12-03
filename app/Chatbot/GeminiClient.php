@@ -15,7 +15,8 @@ use Illuminate\Support\Str;
  *
  * When the configured model is overloaded, timing out or retired, the same
  * request goes to the next fallback model, within an overall time budget.
- * A failed connection or a 503 gets one quick retry on the same model first.
+ * A failed connection gets one quick retry on the same model first; an
+ * overloaded model (503) only when it is the last one left.
  *
  * Every attempt is noted (model, outcome, seconds) for the chatbot log, since
  * the live host keeps no log file: lastAttempts() and answeredBy().
@@ -123,7 +124,9 @@ class GeminiClient
                     $this->note($model, $e->getMessage(), $started);
                     $busy = $e;
 
-                    if ($try === 1 && $e->retrySameModel && $deadline - microtime(true) >= self::MIN_RETRY_SECONDS) {
+                    $retry = $e->retrySameModel && (! $e->overloaded || ! isset($models[$i + 1]));
+
+                    if ($try === 1 && $retry && $deadline - microtime(true) >= self::MIN_RETRY_SECONDS) {
                         Sleep::for(500)->milliseconds();
 
                         continue;
@@ -300,7 +303,7 @@ class GeminiClient
             $message = $this->httpError($response);
 
             throw in_array($status, self::BUSY_STATUSES, true)
-                ? new LanguageModelBusy($message, transient: $status !== 404, retrySameModel: $status === 503)
+                ? new LanguageModelBusy($message, transient: $status !== 404, retrySameModel: $status === 503, overloaded: $status === 503)
                 : new LanguageModelUnavailable($message);
         }
 

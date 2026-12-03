@@ -47,7 +47,7 @@ return [
         'timeout' => (int) env('GEMINI_TIMEOUT', 20),
         'max_output_tokens' => (int) env('GEMINI_MAX_OUTPUT_TOKENS', 1024),
         // Tried in order when the model above is overloaded, timing out or retired (comma-separated; empty = none).
-        'fallback_models' => array_values(array_filter(array_map('trim', explode(',', (string) env('GEMINI_FALLBACK_MODELS', 'gemini-3.1-flash-lite'))))),
+        'fallback_models' => array_values(array_filter(array_map('trim', explode(',', (string) env('GEMINI_FALLBACK_MODELS', 'gemini-3.6-flash,gemini-flash-lite-latest,gemini-3.7-flash,gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite'))))),
         // Seconds for all attempts together, so a guest never waits on a chain of timeouts.
         'total_timeout' => (int) env('GEMINI_TOTAL_TIMEOUT', 40),
         // How much the model "thinks" before answering: a level (e.g. low) or a token budget

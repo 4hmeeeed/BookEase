@@ -95,7 +95,25 @@ class ChatbotFailureReasonTest extends TestCase
         $log = ChatInquiry::sole();
         $this->assertSame('gemini-test-lite', $log->answered_by);
         $this->assertNull($log->failure_reason);
-        $this->assertSame(2, $this->calls(self::PRIMARY), 'an overloaded model gets one quick retry');
+        $this->assertSame(1, $this->calls(self::PRIMARY), 'an overloaded model hands over at once while another model is left');
+    }
+
+    public function test_the_last_model_left_gets_one_retry_when_overloaded(): void
+    {
+        config(['services.gemini.fallback_models' => []]);
+        $first = true;
+        Http::fake([self::PRIMARY => function () use (&$first) {
+            if ($first) {
+                $first = false;
+
+                return Http::response(['error' => ['status' => 'UNAVAILABLE']], 503);
+            }
+
+            return Http::response(self::answer('Hello!'));
+        }]);
+
+        $this->ask('hi')->assertJson(['answer' => 'Hello!', 'fallback' => false]);
+        $this->assertSame(2, $this->calls(self::PRIMARY));
     }
 
     public function test_a_connection_blip_is_retried_on_the_same_model(): void
