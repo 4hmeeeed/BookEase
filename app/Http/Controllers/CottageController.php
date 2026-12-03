@@ -66,6 +66,7 @@ class CottageController extends Controller
             'quotes' => $quotes,
             'stayError' => $stayError,
             'today' => CarbonImmutable::today()->toDateString(),
+            ...$this->availability->pickerLimits(),
             // The whole beach, whatever the filters, so guests see where things are.
             'beachMap' => $map->hasPlacedUnits() ? $map->forGuests($stay[0] ?? null, $stay[1] ?? null) : null,
         ]);

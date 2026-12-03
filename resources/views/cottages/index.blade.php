@@ -14,19 +14,21 @@
                   class="card mt-8 flex animate-fade-up flex-col gap-5 p-4 [animation-delay:100ms] sm:p-5 lg:flex-row lg:flex-wrap lg:items-end">
 
                 <div class="grid grid-cols-2 gap-3 sm:w-auto"
-                     x-data="{ checkIn: @js($rawCheckIn ?? ''), checkOut: @js($rawCheckOut ?? '') }">
+                     x-data="{ checkIn: @js($rawCheckIn ?? ''), checkOut: @js($rawCheckOut ?? ''), maxNights: @js($maxNights),
+                               plus(d, n) { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) } }">
                     {{-- Every control in this bar is h-11 so the labels line up on one baseline. --}}
                     <label class="block">
                         <span class="mb-1.5 block text-sm font-semibold text-lagoon-900">Check-in</span>
-                        <input type="date" name="check_in" x-model="checkIn" min="{{ $today }}"
-                               @change="if (checkOut && checkOut <= checkIn) checkOut = ''"
+                        <input type="date" name="check_in" x-model="checkIn" min="{{ $firstCheckIn }}" max="{{ $lastCheckIn }}"
+                               @change="if (checkOut && (checkOut <= checkIn || checkOut > plus(checkIn, maxNights))) checkOut = ''"
                                class="field h-11 !py-0" @if($stayError) aria-invalid="true" @endif>
                     </label>
                     <label class="block">
                         <span class="mb-1.5 block text-sm font-semibold text-lagoon-900">Check-out</span>
-                        <input type="date" name="check_out" x-model="checkOut" :min="checkIn || @js($today)"
+                        <input type="date" name="check_out" x-model="checkOut" :min="checkIn ? plus(checkIn, 1) : @js($firstCheckIn)" :max="checkIn ? plus(checkIn, maxNights) : null"
                                class="field h-11 !py-0" @if($stayError) aria-invalid="true" @endif>
                     </label>
+                    <p class="col-span-2 text-xs text-lagoon-800/80">{{ $stayRule }}</p>
                 </div>
 
                 <div>

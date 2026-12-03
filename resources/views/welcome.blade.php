@@ -1,5 +1,4 @@
 @php
-    $today = now()->toDateString();
     $pins = [[24, 30], [63, 21], [76, 57], [43, 68], [16, 74]];
     // Online payment is off with PAYMENT_DRIVER=none: guests pay at the front desk.
     $payOnline = config('bookease.payments.online');
@@ -58,16 +57,17 @@
             <div class="mt-auto pt-14">
                 <form method="GET" action="{{ route('cottages.index') }}"
                       class="dock depth grid gap-px overflow-hidden rounded-lg border border-lagoon-950/10 bg-lagoon-950/10 shadow-plate sm:grid-cols-2 lg:max-w-5xl lg:grid-cols-[1fr_1fr_0.8fr_auto]" style="--d: 18"
-                      x-data="{ checkIn: '', checkOut: '' }">
+                      x-data="{ checkIn: '', checkOut: '', maxNights: @js($maxNights),
+                               plus(d, n) { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10) } }">
                     <label class="group block bg-cream px-5 py-3.5 transition-colors focus-within:bg-white hover:bg-white">
                         <span class="sounding text-lagoon-700">Check-in · {{ \App\Support\StayTimes::checkIn() }}</span>
-                        <input type="date" name="check_in" min="{{ $today }}" x-model="checkIn"
-                               @change="if (checkOut && checkOut <= checkIn) checkOut = ''"
+                        <input type="date" name="check_in" min="{{ $firstCheckIn }}" max="{{ $lastCheckIn }}" x-model="checkIn"
+                               @change="if (checkOut && (checkOut <= checkIn || checkOut > plus(checkIn, maxNights))) checkOut = ''"
                                class="mt-1 block w-full border-0 bg-transparent p-0 text-base font-semibold text-lagoon-950 focus:ring-0">
                     </label>
                     <label class="group block bg-cream px-5 py-3.5 transition-colors focus-within:bg-white hover:bg-white">
                         <span class="sounding text-lagoon-700">Check-out · {{ \App\Support\StayTimes::checkOut() }}</span>
-                        <input type="date" name="check_out" :min="checkIn || '{{ $today }}'" x-model="checkOut"
+                        <input type="date" name="check_out" :min="checkIn ? plus(checkIn, 1) : @js($firstCheckIn)" :max="checkIn ? plus(checkIn, maxNights) : null" x-model="checkOut"
                                class="mt-1 block w-full border-0 bg-transparent p-0 text-base font-semibold text-lagoon-950 focus:ring-0">
                     </label>
                     <label class="group block bg-cream px-5 py-3.5 transition-colors focus-within:bg-white hover:bg-white">

@@ -181,12 +181,57 @@ class AvailabilityService
             throw new InvalidStayException("Online bookings are limited to {$maxNights} nights. Please contact the resort for longer stays.");
         }
 
-        $window = (int) config('bookease.booking_window_days');
-        if ($in->gt($today->addDays($window))) {
-            throw new InvalidStayException("Bookings open up to {$window} days ahead.");
+        [, $lastCheckIn] = $this->checkInRange();
+        if ($in->gt($lastCheckIn)) {
+            throw new InvalidStayException($this->advanceRuleSentence());
         }
 
         return [$in, $out];
+    }
+
+    /**
+     * First and last check-in dates an online booking may use today
+     * (owner's rule: 3 to 5 days before arrival). Pickers use the same range.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}
+     */
+    public function checkInRange(): array
+    {
+        $today = CarbonImmutable::today();
+
+        return [
+            $today->addDays(max(0, (int) config('bookease.min_advance_days'))),
+            $today->addDays((int) config('bookease.booking_window_days')),
+        ];
+    }
+
+    /** The booking-window rule in one guest-facing sentence. */
+    public function advanceRuleSentence(): string
+    {
+        $min = max(0, (int) config('bookease.min_advance_days'));
+        $max = (int) config('bookease.booking_window_days');
+
+        return $min > 0
+            ? "Reservations are made {$min} to {$max} days before arrival."
+            : "Bookings open up to {$max} days ahead.";
+    }
+
+    /**
+     * Search-form date limits, from the same rules validateStay() enforces.
+     *
+     * @return array{firstCheckIn: string, lastCheckIn: string, maxNights: int, stayRule: string}
+     */
+    public function pickerLimits(): array
+    {
+        [$first, $last] = $this->checkInRange();
+        $maxNights = (int) config('bookease.max_nights');
+
+        return [
+            'firstCheckIn' => $first->toDateString(),
+            'lastCheckIn' => $last->toDateString(),
+            'maxNights' => $maxNights,
+            'stayRule' => rtrim($this->advanceRuleSentence(), '.').', for up to '.$maxNights.' '.($maxNights === 1 ? 'night' : 'nights').'.',
+        ];
     }
 
     public function nights(string|DateTimeInterface $checkIn, string|DateTimeInterface $checkOut): int

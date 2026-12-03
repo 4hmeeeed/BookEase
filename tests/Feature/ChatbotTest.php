@@ -7,6 +7,7 @@ use App\Models\Booking;
 use App\Models\ChatInquiry;
 use App\Models\Cottage;
 use App\Models\User;
+use App\Services\ChatbotService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -151,6 +152,15 @@ class ChatbotTest extends TestCase
         $this->assertStringNotContainsString($pending->user->name, $context);
         $this->assertStringNotContainsString($pending->user->email, $context);
         $this->assertStringNotContainsString($pending->reference_code, $context);
+    }
+
+    public function test_context_states_the_owners_booking_limits(): void
+    {
+        config(['bookease.max_nights' => 2, 'bookease.min_advance_days' => 3, 'bookease.booking_window_days' => 5]);
+
+        $context = app(ChatbotService::class)->buildContext();
+
+        $this->assertStringContainsString('One online booking can be at most 2 nights. Reservations are made 3 to 5 days before arrival.', $context);
     }
 
     public function test_context_without_contact_details_says_so_instead_of_inventing_them(): void

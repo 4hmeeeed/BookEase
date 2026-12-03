@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cottage;
+use App\Services\AvailabilityService;
 use App\Support\Money;
 use Illuminate\View\View;
 
@@ -12,7 +13,7 @@ use Illuminate\View\View;
  */
 class HomeController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(AvailabilityService $availability): View
     {
         $cottages = Cottage::query()->active()->orderBy('price_per_night')->orderBy('name')->get();
 
@@ -21,6 +22,7 @@ class HomeController extends Controller
             'unitCount' => $cottages->count(),
             'fromRate' => $cottages->isEmpty() ? null : Money::format((string) $cottages->first()->price_per_night),
             'maxGuests' => $cottages->max('capacity'),
+            ...$availability->pickerLimits(),
         ]);
     }
 }
