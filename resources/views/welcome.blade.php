@@ -213,7 +213,7 @@
     </section>
 
     {{-- =====================================================================
-         4 · How booking works — the noon changeover, drawn as a tide line.
+         4 · How booking works — the changeover day, drawn as a tide line.
          ===================================================================== --}}
     <section id="changeover" class="relative scroll-mt-10 bg-cream py-24 sm:py-32">
         <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-12">
@@ -231,13 +231,19 @@
                             </span>
                         @endforeach
                     </div>
-                    {{-- one stay ends at noon (40% of 8→18), the next begins at 2 PM (60%) --}}
+                    {{-- bars end and start at the configured times on the 8 AM → 6 PM axis --}}
+                    @php
+                        $outAt = \App\Support\StayTimes::stripPercent(config('bookease.check_out_time'), \App\Support\StayTimes::DEFAULT_CHECK_OUT);
+                        $inAt = \App\Support\StayTimes::stripPercent(config('bookease.check_in_time'), \App\Support\StayTimes::DEFAULT_CHECK_IN);
+                    @endphp
                     <div class="absolute inset-x-0 top-3 h-px bg-lagoon-950/10"></div>
-                    <div class="bar bar-out absolute left-0 top-0 h-7 w-[40%] rounded-l-sm bg-lagoon-800"></div>
-                    <div class="bar bar-in absolute right-0 top-0 h-7 w-[40%] rounded-r-sm bg-ocean-600"></div>
-                    <div class="absolute left-[40%] top-0 h-7 w-[20%] bg-[repeating-linear-gradient(-45deg,rgb(11_35_36/0.12)_0_1px,transparent_1px_5px)]"></div>
-                    <span class="absolute left-[40%] top-9 -translate-x-full pr-2 text-xs font-semibold text-lagoon-900">Check-out {{ \App\Support\StayTimes::checkOut() }}</span>
-                    <span class="absolute left-[60%] top-9 pl-2 text-xs font-semibold text-ocean-800">Check-in {{ \App\Support\StayTimes::checkIn() }}</span>
+                    <div class="bar bar-out absolute left-0 top-0 h-7 rounded-l-sm bg-lagoon-800" data-out="{{ $outAt }}" style="width: {{ $outAt }}%"></div>
+                    <div class="bar bar-in absolute right-0 top-0 h-7 rounded-r-sm bg-ocean-600" data-in="{{ $inAt }}" style="width: {{ 100 - $inAt }}%"></div>
+                    @if ($inAt > $outAt)
+                        <div class="absolute top-0 h-7 bg-[repeating-linear-gradient(-45deg,rgb(11_35_36/0.12)_0_1px,transparent_1px_5px)]" style="left: {{ $outAt }}%; width: {{ $inAt - $outAt }}%"></div>
+                    @endif
+                    <span class="absolute top-9 -translate-x-full pr-2 text-xs font-semibold text-lagoon-900" style="left: {{ $outAt }}%">Check-out {{ \App\Support\StayTimes::checkOut() }}</span>
+                    <span class="absolute top-9 pl-2 text-xs font-semibold text-ocean-800" style="left: {{ $inAt }}%">Check-in {{ \App\Support\StayTimes::checkIn() }}</span>
                 </div>
                 <figcaption class="mt-6 max-w-2xl text-sm leading-relaxed text-gray-600">
                     A stay holds its nights from check-in up to the morning of check-out, so one guest can leave by {{ \App\Support\StayTimes::checkOut() }} and the next can arrive from {{ \App\Support\StayTimes::checkIn() }} the same day. Taken nights are blocked for everyone else.

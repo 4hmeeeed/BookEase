@@ -36,4 +36,26 @@ class StayTimesTest extends TestCase
             ->assertDontSee('2:00 PM')
             ->assertDontSee('12:00 NN');
     }
+
+    public function test_changeover_strip_is_drawn_at_the_configured_times(): void
+    {
+        // Strip runs 8 AM → 6 PM: 10:00 sits 20% along it.
+        config(['bookease.check_in_time' => '10:00', 'bookease.check_out_time' => '10:00']);
+        $this->get('/')->assertOk()
+            ->assertSee('data-out="20" style="width: 20%"', false)
+            ->assertSee('data-in="20" style="width: 80%"', false);
+
+        config(['bookease.check_in_time' => '14:00', 'bookease.check_out_time' => '12:00']);
+        $this->get('/')->assertOk()
+            ->assertSee('data-out="40" style="width: 40%"', false)
+            ->assertSee('data-in="60" style="width: 40%"', false);
+    }
+
+    public function test_strip_position_is_clamped_and_survives_bad_config(): void
+    {
+        $this->assertSame(0.0, StayTimes::stripPercent('06:00', '10:00'));
+        $this->assertSame(100.0, StayTimes::stripPercent('20:00', '10:00'));
+        $this->assertSame(20.0, StayTimes::stripPercent('nonsense', '10:00'));
+        $this->assertSame(65.0, StayTimes::stripPercent('14:30', '10:00'));
+    }
 }
