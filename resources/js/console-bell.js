@@ -11,8 +11,14 @@
 const INPUT_EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
 const TITLE_PREFIX = /^\(\d+\+?\)\s/;
 
-/** fetch() follows redirects, so a sign-in page can come back as a plain 200. */
-const signedOut = (response) => response.status === 401 || response.status === 419 || response.redirected;
+/**
+ * fetch() follows redirects, so a sign-in page can come back as a plain 200.
+ * A 403 means the account lost console access: checking again won't help.
+ */
+const signedOut = (response) => [401, 403, 419].includes(response.status) || response.redirected;
+
+/** The poll's marker is "id@unix-time" of the newest unread alert. */
+const stamp = (marker) => Number(String(marker ?? '').split('@')[1] ?? 0) || 0;
 
 export default function consoleBell({ pollUrl, panelUrl, unread = 0, interval = 30000, idleLimit = 1800000 }) {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -93,12 +99,16 @@ export default function consoleBell({ pollUrl, panelUrl, unread = 0, interval = 
 
         receive({ unread: count, newest }) {
             const before = this.unread;
-            const changed = newest !== this.newest;
+            const previous = this.newest;
+            const changed = newest !== previous;
 
             this.unread = count;
             this.newest = newest;
 
+            // A rise in the count rings; so does a newer alert when another one was
+            // read elsewhere in the meantime and the count stayed level.
             if (count > before) this.ring(count - before);
+            else if (changed && previous !== null && stamp(newest) > stamp(previous)) this.ring(1);
             this.updateTitle();
             window.dispatchEvent(new CustomEvent('console-unread', { detail: count }));
 

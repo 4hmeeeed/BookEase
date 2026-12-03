@@ -7,7 +7,7 @@
      x-data="consoleBell({ pollUrl: '{{ route('staff.notifications.poll') }}', panelUrl: '{{ route('staff.notifications.panel') }}', unread: {{ (int) $console['unread'] }} })"
      @click.outside="open = false" @keydown.escape.window="open = false">
     <a href="{{ route('staff.notifications.index') }}" data-unread="{{ $console['unread'] }}"
-       @click.prevent="toggle()" :aria-expanded="open" aria-haspopup="true" aria-controls="console-bell-panel"
+       @click.prevent="toggle()" @keydown.space.prevent="toggle()" role="button" :aria-expanded="open" aria-haspopup="true" aria-controls="console-bell-panel"
        class="relative grid h-10 w-10 place-items-center rounded-md text-lagoon-800 transition-[background-color,color,transform] duration-200 hover:bg-sand-100 hover:text-lagoon-950 active:scale-95">
         <span x-ref="bell" class="grid place-items-center" @animationend="$el.classList.remove('bell-ring')">
             <x-console-icon name="bell" class="h-5 w-5" />

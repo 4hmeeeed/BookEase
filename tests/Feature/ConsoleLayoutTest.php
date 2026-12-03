@@ -85,6 +85,28 @@ class ConsoleLayoutTest extends TestCase
             ->assertSeeInOrder(['data-console-tabbar', 'Overview', 'Bookings', 'Alerts', 'More'], false);
     }
 
+    public function test_phone_tabs_speak_their_counts(): void
+    {
+        Booking::factory()->count(2)->create(); // pending
+        $this->owner->notify(new NewBookingRequest(Booking::first()));
+
+        $this->actingAs($this->owner)->get('/admin')
+            ->assertSee('<span class="sr-only">, 2 waiting</span>', false)
+            ->assertSeeInOrder(['data-console-tabbar', 'Alerts</span>', ', 1 unread'], false);
+    }
+
+    public function test_keyboard_users_reach_the_account_button_before_its_menu(): void
+    {
+        $this->actingAs($this->staff)->get('/staff')
+            ->assertSeeInOrder(['data-console-sidebar', '@click="open = ! open"', route('profile.edit'), 'data-console-tabbar'], false);
+    }
+
+    public function test_space_opens_the_bell_like_a_button(): void
+    {
+        $this->actingAs($this->staff)->get('/staff')
+            ->assertSee('@keydown.space.prevent="toggle()" role="button"', false);
+    }
+
     public function test_the_booking_page_has_a_thumb_reachable_action_bar(): void
     {
         $booking = Booking::factory()->create(); // pending: Approve / Reject / Cancel
@@ -101,6 +123,10 @@ class ConsoleLayoutTest extends TestCase
             ->assertOk()
             ->assertSee('My stays')
             ->assertDontSee('data-console-sidebar', false);
+
+        $this->actingAs(User::factory()->create())->get('/my')
+            ->assertSee('x-data="chatbot(', false)
+            ->assertDontSee('5rem+env(safe-area-inset-bottom)', false);
     }
 
     public function test_staff_profile_uses_the_console(): void

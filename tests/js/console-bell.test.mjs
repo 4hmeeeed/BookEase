@@ -190,3 +190,42 @@ test('refreshes an open dropdown when a newer alert arrives', async () => {
     assert.ok(calls.some((call) => call.url === '/panel'));
     assert.equal(bell.panelHtml, '<ul></ul>');
 });
+
+test('rings for a new alert even when another was read elsewhere and the count stayed level', async () => {
+    responses.push({ body: { unread: 1, newest: 'a@100' } }, { body: { unread: 1, newest: 'b@130' } });
+    const bell = makeBell();
+
+    mock.timers.tick(30_000);
+    await settle();
+    assert.equal(bell.announcement, '1 new notification');
+    bell.announcement = '';
+
+    mock.timers.tick(30_000);
+    await settle();
+    assert.equal(bell.announcement, '1 new notification');
+});
+
+test('does not ring when only an older alert is left after reading the newest', async () => {
+    responses.push({ body: { unread: 2, newest: 'b@130' } }, { body: { unread: 1, newest: 'a@100' } });
+    const bell = makeBell();
+
+    mock.timers.tick(30_000);
+    await settle();
+    bell.announcement = '';
+
+    mock.timers.tick(30_000);
+    await settle();
+    assert.equal(bell.announcement, '');
+});
+
+test('stops for good when access is refused (403)', async () => {
+    responses.push({ status: 403 });
+    makeBell();
+
+    mock.timers.tick(30_000);
+    await settle();
+    mock.timers.tick(120_000);
+    await settle();
+
+    assert.equal(polls(), 1);
+});
