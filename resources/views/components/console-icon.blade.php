@@ -16,6 +16,9 @@
         @case('cottages')
             <path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-5h4v5" />
             @break
+        @case('policies')
+            <path d="M7 3.5h8l4 4v13H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z" /><path d="M15 3.5v4h4M9 12h6M9 15.5h6" />
+            @break
         @case('staff')
             <circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" />
             @break

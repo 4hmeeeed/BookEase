@@ -10,6 +10,7 @@ use App\Chatbot\LanguageModelUnavailable;
 use App\Models\Booking;
 use App\Models\ChatInquiry;
 use App\Models\Cottage;
+use App\Models\ResortPolicy;
 use App\Models\User;
 use App\Support\BeachMap;
 use App\Support\Money;
@@ -214,6 +215,14 @@ class ChatbotService
             '- Payments made in person are recorded by resort staff, and an electronic receipt is issued for every payment.',
             '- Guests can cancel their own pending or confirmed booking from "My bookings" before the check-in date.',
             '- The total price is the nightly rate times the number of nights; the booking page shows the exact total.',
+        );
+
+        // House rules the owner entered (extra persons, pets, food…), as written.
+        foreach (ResortPolicy::active()->ordered()->get(['title', 'body']) as $policy) {
+            $lines[] = '- '.$this->oneLine($policy->title).': '.$this->oneLine($policy->body);
+        }
+
+        array_push($lines,
             '',
             'CONTACT (only for the cases in rule 6): '.$this->contactLine(),
         );

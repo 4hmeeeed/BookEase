@@ -29,6 +29,7 @@ class ConsoleComposer
         $frontDesk = $this->link('staff.dashboard', 'Front desk', 'staff.dashboard', 'desk');
         $bookings = $this->link('staff.bookings.index', 'Bookings', 'staff.bookings.*', 'bookings', $pending);
         $cottages = $this->link('admin.cottages.index', 'Cottages', 'admin.cottages.*', 'cottages');
+        $policies = $this->link('admin.policies.index', 'House rules', 'admin.policies.*', 'policies');
         $staff = $this->link('admin.staff.index', 'Staff', 'admin.staff.*', 'staff');
         $reports = $this->link('admin.reports.index', 'Reports', 'admin.reports.*', 'reports');
         $chatbot = $this->link('admin.chatbot.index', 'Chatbot log', 'admin.chatbot.*', 'chatbot', $unanswered);
@@ -43,7 +44,7 @@ class ConsoleComposer
                 ? [
                     ['label' => null, 'links' => [$overview]],
                     ['label' => 'Today', 'links' => [$frontDesk, $bookings]],
-                    ['label' => 'Manage', 'links' => [$cottages, $staff]],
+                    ['label' => 'Manage', 'links' => [$cottages, $policies, $staff]],
                     ['label' => 'Insights', 'links' => [$reports, $chatbot]],
                 ]
                 : [
@@ -51,7 +52,7 @@ class ConsoleComposer
                 ],
             // Phones: three tabs plus "More" (the sheet holds the rest).
             'tabs' => $owner ? [$overview, $bookings, $alerts] : [$frontDesk, $bookings, $alerts],
-            'more' => $owner ? [$frontDesk, $cottages, $staff, $reports, $chatbot] : [],
+            'more' => $owner ? [$frontDesk, $cottages, $policies, $staff, $reports, $chatbot] : [],
         ]);
     }
 
