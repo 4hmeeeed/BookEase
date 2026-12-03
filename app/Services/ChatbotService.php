@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Chatbot\ChatReply;
 use App\Chatbot\GeminiClient;
+use App\Chatbot\LanguageModelBusy;
 use App\Chatbot\Guardrails;
 use App\Chatbot\LanguageModelRefused;
 use App\Chatbot\LanguageModelUnavailable;
@@ -61,6 +62,8 @@ class ChatbotService
         $canary = 'LBN-'.Str::upper(Str::random(12));
 
         $fallback = false;
+        $reason = null;
+        $started = null;
 
         try {
             if (! config('bookease.chatbot.enabled')) {
@@ -71,29 +74,32 @@ class ChatbotService
                 // Never forward a card number, OTP, MPIN or password to the model, and don't keep it in the log.
                 Log::info('Chatbot question held back: it looks like it contains a secret.', ['session' => $sessionId]);
                 $question = '[withheld: the message looked like it contained a password, OTP, PIN or card number]';
-                [$answer, $fallback] = [$this->secretMessage(), true];
+                [$answer, $fallback, $reason] = [$this->secretMessage(), true, 'held back: the question looked like it contained a secret'];
             } elseif ($this->guardrails->looksLikeInjection($question)) {
                 Log::info('Chatbot question declined without asking the model: it tries to override the instructions.', ['session' => $sessionId]);
-                [$answer, $fallback] = [$this->declineMessage(), true];
+                [$answer, $fallback, $reason] = [$this->declineMessage(), true, 'declined: the question tried to override the instructions'];
             } else {
                 $history = $this->history($sessionId);
+                $started = microtime(true);
 
                 $answer = $this->model->generate(
                     $this->systemInstruction($context, $canary),
                     [...$history, ['role' => 'user', 'text' => self::fence($question)]],
                 );
 
-                [$answer, $fallback] = $this->screen($answer, $canary, $context, [...$history, ['role' => 'user', 'text' => $question]], $sessionId);
+                [$answer, $fallback, $reason] = $this->screen($answer, $canary, $context, [...$history, ['role' => 'user', 'text' => $question]], $sessionId);
             }
         } catch (LanguageModelRefused $e) {
             Log::info('Chatbot answer blocked by the model\'s safety filter.', ['reason' => $e->getMessage()]);
-            [$answer, $fallback] = [$this->declineMessage(), true];
+            [$answer, $fallback, $reason] = [$this->declineMessage(), true, $this->attemptsOr($e->getMessage())];
         } catch (LanguageModelUnavailable $e) {
-            Log::warning('Chatbot fallback: '.$e->getMessage());
-            [$answer, $fallback] = [$this->fallbackMessage(), true];
+            $reason = $this->attemptsOr($e->getMessage());
+            Log::warning('Chatbot fallback: '.$reason);
+            $busy = $e instanceof LanguageModelBusy && $e->transient;
+            [$answer, $fallback] = [$busy ? $this->busyMessage() : $this->fallbackMessage(), true];
         } catch (Throwable $e) {
             report($e);
-            [$answer, $fallback] = [$this->fallbackMessage(), true];
+            [$answer, $fallback, $reason] = [$this->fallbackMessage(), true, 'error: '.class_basename($e).': '.Str::limit($e->getMessage(), 120)];
         }
 
         ChatInquiry::create([
@@ -104,6 +110,9 @@ class ChatbotService
             'response' => $answer,
             'was_fallback' => $fallback,
             'is_admin_test' => $adminTest,
+            'failure_reason' => $reason === null ? null : Str::limit($reason, 250),
+            'answered_by' => $started === null ? null : $this->model->answeredBy(),
+            'response_ms' => $started === null ? null : (int) round((microtime(true) - $started) * 1000),
         ]);
 
         if ($fallback && ! $adminTest) {
@@ -175,8 +184,15 @@ class ChatbotService
             ->with('mapPlace')
             ->get(['id', 'name', 'type', 'map_place_id', 'map_floor', 'capacity', 'price_per_night', 'description']);
 
+        [$firstCheckIn, $lastCheckIn] = $this->availability->checkInRange();
+        $saturday = $today->isSaturday() ? $today : $today->next(CarbonImmutable::SATURDAY);
+
         $lines = [
             'TODAY: '.$this->day($today).' (Philippine time)',
+            'DATES (already worked out; use them as written):',
+            '- '.$this->weekend('This weekend', $saturday),
+            '- '.$this->weekend('Next weekend', $saturday->addWeek()),
+            '- Check-in dates a guest can book online today: '.$this->day($firstCheckIn).' through '.$this->day($lastCheckIn).'.',
             '',
             'ABOUT: Labnasan Resort is a beach resort in Basey, Samar, Philippines. Guests book its cottages and rooms on this website (BookEase).',
             'GROUNDS: The sea runs along one side.'.$this->grounds().' The Cottages page has a map.',
@@ -187,6 +203,9 @@ class ChatbotService
         if ($cottages->isEmpty()) {
             $lines[] = '- No units are listed for booking right now.';
         }
+
+        $freeDays = 14;
+        $bookedByUnit = [];
 
         foreach ($cottages as $i => $cottage) {
             $lines[] = sprintf(
@@ -207,10 +226,26 @@ class ChatbotService
                 $lines[] = '   Description: '.$this->oneLine($cottage->description);
             }
 
-            $ranges = $this->nightRanges($this->availability->bookedNights($cottage, $today, $horizon));
+            $booked = $this->availability->bookedNights($cottage, $today, $horizon);
+            $bookedByUnit[$cottage->name] = array_flip($booked);
+            $ranges = $this->nightRanges($booked);
             $lines[] = $ranges
                 ? '   Booked nights (not available): '.implode('; ', $ranges).'.'
                 : '   Booked nights (not available): none.';
+        }
+
+        // Ready-made answers to "is anything free on…", so the model looks them up instead of reasoning.
+        if ($cottages->isNotEmpty()) {
+            $names = array_keys($bookedByUnit);
+            sort($names, SORT_NATURAL | SORT_FLAG_CASE);
+            $lines[] = '';
+            $lines[] = "FREE UNITS BY NIGHT (next {$freeDays} nights; a stay needs every one of its nights free):";
+
+            for ($n = 0; $n < $freeDays; $n++) {
+                $night = $today->addDays($n);
+                $free = array_filter($names, fn (string $name) => ! isset($bookedByUnit[$name][$night->toDateString()]));
+                $lines[] = '- Night of '.$this->day($night).': '.($free ? implode(', ', array_map(fn ($name) => $this->oneLine($name), $free)) : 'none free');
+            }
         }
 
         $checkIn = $this->clock(StayTimes::checkIn());
@@ -220,6 +255,8 @@ class ChatbotService
         array_push($lines,
             '',
             'HOW AVAILABILITY WORKS:',
+            '- For the next '.$freeDays.' nights, answer from FREE UNITS BY NIGHT directly; for later dates use each unit\'s booked nights.',
+            '- A guest can only book check-in dates in the range under DATES; say so if they ask about earlier or later dates.',
             "- Booked nights above cover {$this->day($today)} through {$this->day($lastListed)}. For dates after that, say you can't see them and suggest the calendar on the cottage's page.",
             '- A stay from a check-in date to a check-out date uses every night from the check-in date up to the night before check-out. It is possible only if none of those nights is booked.',
             '- The check-out date itself does not need to be free: a guest may arrive on the same day another guest leaves.',
@@ -292,6 +329,13 @@ class ChatbotService
         return $from->isSameDay($to)
             ? 'night of '.$this->day($from)
             : 'nights of '.$this->day($from).' through '.$this->day($to);
+    }
+
+    /** "This weekend: Sat, Nov 7, 2026 and Sun, Nov 8, 2026 (a weekend stay uses the nights of …)" */
+    private function weekend(string $label, CarbonImmutable $saturday): string
+    {
+        return sprintf('%s: %s and %s (a weekend stay uses the nights of %s and %s).',
+            $label, $this->day($saturday), $this->day($saturday->addDay()), $this->day($saturday->subDay()), $this->day($saturday));
     }
 
     private function day(CarbonImmutable $date): string
@@ -433,14 +477,14 @@ class ChatbotService
      * Decide whether the model's answer may be shown.
      *
      * @param  list<array{role: 'user'|'model', text: string}>  $conversation  earlier turns plus this question
-     * @return array{0: string, 1: bool} [answer to show, was it withheld]
+     * @return array{0: string, 1: bool, 2: ?string} [answer to show, was it withheld, why]
      */
     private function screen(string $answer, string $canary, string $context, array $conversation, string $sessionId): array
     {
         if ($this->leaks($answer, $canary)) {
             Log::warning('Chatbot answer withheld: it repeated the instructions.', ['session' => $sessionId]);
 
-            return [$this->declineMessage(), true];
+            return [$this->declineMessage(), true, 'withheld: the answer repeated the instructions'];
         }
 
         $answer = $this->tidy($answer);
@@ -448,13 +492,13 @@ class ChatbotService
         if ($this->guardrails->asksForSecret($answer)) {
             Log::warning('Chatbot answer withheld: it asked the guest for a secret.', ['session' => $sessionId]);
 
-            return [$this->secretMessage(), true];
+            return [$this->secretMessage(), true, 'withheld: the answer asked the guest for a secret'];
         }
 
         if ($this->guardrails->claimsAction($answer)) {
             Log::warning('Chatbot answer withheld: it claimed to act on a booking.', ['session' => $sessionId]);
 
-            return [$this->actionMessage(), true];
+            return [$this->actionMessage(), true, 'withheld: the answer claimed to act on a booking'];
         }
 
         // Figures the guest typed may be echoed back; anything else must come from the resort data.
@@ -463,10 +507,10 @@ class ChatbotService
         if ($unverified = $this->guardrails->ungroundedFigures($answer, $context."\n".$guestWords)) {
             Log::warning('Chatbot answer withheld: figures not found in the resort data.', ['session' => $sessionId, 'figures' => $unverified]);
 
-            return [$this->unverifiedMessage($guestWords."\n".$answer), true];
+            return [$this->unverifiedMessage($guestWords."\n".$answer), true, 'withheld: figures not in the resort data ('.implode(', ', array_slice((array) $unverified, 0, 5)).')'];
         }
 
-        return [$answer, false];
+        return [$answer, false, null];
     }
 
     private function leaks(string $answer, string $canary): bool
@@ -495,6 +539,23 @@ class ChatbotService
         $answer = (string) preg_replace('/^\s*[\*\-]\s+/mu', '• ', $answer);
 
         return Str::limit($answer, 1500);
+    }
+
+    /** What happened with Gemini on this question, or the given reason if it was never called. */
+    private function attemptsOr(string $reason): string
+    {
+        return implode('; ', $this->model->lastAttempts()) ?: $reason;
+    }
+
+    /** For a rate limit, an overloaded model or a time-out: trying again shortly usually works. */
+    public function busyMessage(): string
+    {
+        $contact = $this->contactLine();
+        $contact = str_starts_with($contact, 'No phone')
+            ? 'If it can\'t wait, please contact Labnasan Resort directly.'
+            : 'If it can\'t wait, please contact Labnasan Resort directly ('.rtrim($contact, '.').').';
+
+        return "Sorry, the assistant is busy right now. Please try again in a minute. {$contact}";
     }
 
     public function fallbackMessage(): string

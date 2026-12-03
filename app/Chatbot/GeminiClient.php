@@ -5,6 +5,7 @@ namespace App\Chatbot;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 
 /**
  * Thin wrapper around the Gemini generateContent REST endpoint.
@@ -12,6 +13,10 @@ use Illuminate\Support\Facades\Log;
  *
  * When the configured model is overloaded, timing out or retired, the same
  * request goes to the next fallback model, within an overall time budget.
+ * A failed connection or a 503 gets one quick retry on the same model first.
+ *
+ * Every attempt is noted (model, outcome, seconds) for the chatbot log, since
+ * the live host keeps no log file: lastAttempts() and answeredBy().
  */
 class GeminiClient
 {
@@ -32,6 +37,14 @@ class GeminiClient
     /** Don't start another model with less time than this left in the budget. */
     private const MIN_ATTEMPT_SECONDS = 3;
 
+    /** Retry the same model only with this much time left. */
+    private const MIN_RETRY_SECONDS = 8;
+
+    /** @var list<string> */
+    private array $attempts = [];
+
+    private ?string $answeredBy = null;
+
     /**
      * @param  list<string>  $fallbackModels  tried in order when a model is busy
      * @param  int  $totalTimeout  seconds for all attempts together
@@ -44,7 +57,25 @@ class GeminiClient
         private readonly int $maxOutputTokens = 1024,
         private readonly array $fallbackModels = [],
         private readonly int $totalTimeout = 40,
+        private readonly string $thinking = '',
     ) {}
+
+    /**
+     * What happened on the last generate() call, one line per attempt, e.g.
+     * "gemini-x: HTTP 429 RESOURCE_EXHAUSTED (0.6 s)". No keys or response text.
+     *
+     * @return list<string>
+     */
+    public function lastAttempts(): array
+    {
+        return $this->attempts;
+    }
+
+    /** The model that gave the last answer, if any. */
+    public function answeredBy(): ?string
+    {
+        return $this->answeredBy;
+    }
 
     public function isConfigured(): bool
     {
@@ -59,6 +90,9 @@ class GeminiClient
      */
     public function generate(string $systemInstruction, array $turns): string
     {
+        $this->attempts = [];
+        $this->answeredBy = null;
+
         if (! $this->isConfigured()) {
             throw new LanguageModelUnavailable('No Gemini API key is configured.');
         }
@@ -68,24 +102,62 @@ class GeminiClient
         $busy = null;
 
         foreach ($models as $i => $model) {
-            $remaining = (int) floor($deadline - microtime(true));
+            for ($try = 1; $try <= 2; $try++) {
+                $remaining = (int) floor($deadline - microtime(true));
 
-            if ($i > 0 && $remaining < self::MIN_ATTEMPT_SECONDS) {
-                break;
-            }
+                if (($i > 0 || $try > 1) && $remaining < self::MIN_ATTEMPT_SECONDS) {
+                    break 2;
+                }
 
-            try {
-                return $this->generateWith($model, $systemInstruction, $turns, max(1, min($this->timeout, $remaining)));
-            } catch (LanguageModelBusy $e) {
-                $busy = $e;
+                $started = microtime(true);
 
-                if (isset($models[$i + 1])) {
-                    Log::info("Gemini model {$model} is busy; trying {$models[$i + 1]}.", ['reason' => $e->getMessage()]);
+                try {
+                    $text = $this->generateWith($model, $systemInstruction, $turns, max(1, min($this->timeout, $remaining)));
+                    $this->note($model, 'answered', $started);
+                    $this->answeredBy = $model;
+
+                    return $text;
+                } catch (LanguageModelBusy $e) {
+                    $this->note($model, $e->getMessage(), $started);
+                    $busy = $e;
+
+                    if ($try === 1 && $e->retrySameModel && $deadline - microtime(true) >= self::MIN_RETRY_SECONDS) {
+                        Sleep::for(500)->milliseconds();
+
+                        continue;
+                    }
+
+                    if (isset($models[$i + 1])) {
+                        Log::info("Gemini model {$model} is busy; trying {$models[$i + 1]}.", ['reason' => $e->getMessage()]);
+                    }
+
+                    break;
+                } catch (LanguageModelUnavailable|LanguageModelRefused $e) {
+                    $this->note($model, $e->getMessage(), $started);
+
+                    throw $e;
                 }
             }
         }
 
         throw $busy ?? new LanguageModelUnavailable('No Gemini model is configured.');
+    }
+
+    private function note(string $model, string $outcome, float $started): void
+    {
+        $this->attempts[] = sprintf('%s: %s (%.1f s)', $model, $outcome, microtime(true) - $started);
+    }
+
+    /** thinkingConfig for generationConfig: a number is a token budget, a word a thinking level. */
+    private function thinkingConfig(): ?array
+    {
+        $thinking = trim($this->thinking);
+
+        return match (true) {
+            $thinking === '' => null,
+            ctype_digit($thinking) => ['thinkingBudget' => (int) $thinking],
+            default => ['thinkingLevel' => $thinking],
+        };
     }
 
     /**
@@ -110,10 +182,11 @@ class GeminiClient
                         fn (array $turn) => ['role' => $turn['role'], 'parts' => [['text' => $turn['text']]]],
                         $turns,
                     ),
-                    'generationConfig' => [
+                    'generationConfig' => array_filter([
                         'temperature' => 0.2,
                         'maxOutputTokens' => $this->maxOutputTokens,
-                    ],
+                        'thinkingConfig' => $this->thinkingConfig(),
+                    ], fn ($value) => $value !== null),
                     // Explicit, so a change in Google's defaults can't loosen them.
                     'safetySettings' => array_map(
                         fn (string $category) => ['category' => $category, 'threshold' => 'BLOCK_MEDIUM_AND_ABOVE'],
@@ -121,26 +194,35 @@ class GeminiClient
                     ),
                 ]);
         } catch (ConnectionException $e) {
-            throw new LanguageModelBusy("Gemini ({$model}) could not be reached: ".$e->getMessage(), previous: $e);
+            $timedOut = str_contains(strtolower($e->getMessage()), 'timed out');
+
+            throw new LanguageModelBusy(
+                $timedOut ? "timed out after {$timeout} s" : 'could not connect',
+                retrySameModel: ! $timedOut,
+                previous: $e,
+            );
         }
 
         if ($response->failed()) {
-            $message = "Gemini ({$model}) returned HTTP {$response->status()}.";
+            $status = $response->status();
+            // Google's error code word only (e.g. RESOURCE_EXHAUSTED); its message text may quote the key.
+            $code = $response->json('error.status');
+            $message = 'HTTP '.$status.(is_string($code) && preg_match('/^[A-Z_]{3,40}$/', $code) ? ' '.$code : '');
 
-            throw in_array($response->status(), self::BUSY_STATUSES, true)
-                ? new LanguageModelBusy($message)
+            throw in_array($status, self::BUSY_STATUSES, true)
+                ? new LanguageModelBusy($message, transient: $status !== 404, retrySameModel: $status === 503)
                 : new LanguageModelUnavailable($message);
         }
 
         if ($response->json('promptFeedback.blockReason')) {
-            throw new LanguageModelRefused('Prompt blocked: '.$response->json('promptFeedback.blockReason'));
+            throw new LanguageModelRefused('question blocked: '.$response->json('promptFeedback.blockReason'));
         }
 
         $candidate = $response->json('candidates.0');
         $finish = $candidate['finishReason'] ?? null;
 
         if (in_array($finish, self::BLOCKED_FINISH, true)) {
-            throw new LanguageModelRefused("Answer blocked: {$finish}");
+            throw new LanguageModelRefused("answer blocked: {$finish}");
         }
 
         // Skip "thought" parts some models return alongside the answer.
@@ -153,7 +235,7 @@ class GeminiClient
         $text = trim($text);
 
         if ($text === '') {
-            throw new LanguageModelBusy("Gemini ({$model}) returned an empty answer".($finish ? " ({$finish})" : '').'.');
+            throw new LanguageModelBusy('empty answer'.($finish ? " ({$finish})" : ''));
         }
 
         return $text;

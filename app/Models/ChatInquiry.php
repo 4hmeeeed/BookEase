@@ -28,7 +28,37 @@ class ChatInquiry extends Model
             'was_fallback' => 'boolean',
             'is_admin_test' => 'boolean',
             'for_staff' => 'boolean',
+            'response_ms' => 'integer',
         ];
+    }
+
+    /**
+     * A short label for why the answer fell back, from failure_reason:
+     * what the owner needs to know at a glance in the log.
+     */
+    public function failureTag(): ?string
+    {
+        $reason = (string) $this->failure_reason;
+
+        if (! $this->was_fallback || $reason === '') {
+            return null;
+        }
+
+        // The last attempt decides: that is the failure the guest saw.
+        $last = str_contains($reason, '; ') ? substr($reason, strrpos($reason, '; ') + 2) : $reason;
+
+        return match (true) {
+            str_contains($last, 'HTTP 429') => 'Rate-limited',
+            str_contains($last, 'timed out') => 'Timed out',
+            str_contains($last, 'empty answer') => 'Empty answer',
+            str_contains($last, 'could not connect') => 'No connection',
+            str_contains($last, 'HTTP 404') => 'Model retired',
+            (bool) preg_match('/HTTP 5\d\d/', $last) => 'Gemini busy',
+            (bool) preg_match('/HTTP 4\d\d/', $last) => 'Request refused',
+            str_contains($last, 'blocked') => 'Safety filter',
+            str_contains($last, 'switched off'), str_contains($last, 'No Gemini') => 'Not set up',
+            default => 'Guardrail',
+        };
     }
 
     /** Real guest and visitor questions, without the owner's test chats. */

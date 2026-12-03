@@ -34,6 +34,34 @@
                 <p class="mt-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Question</p>
                 <p class="mt-1 whitespace-pre-line break-words text-gray-900">{{ $inquiry->question }}</p>
 
+                @if ($inquiry->was_fallback && $inquiry->failure_reason)
+                    <div class="mt-5 rounded-lg border border-coral-200 bg-coral-50 p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-coral-800">Why it failed{{ $inquiry->failureTag() ? ': '.$inquiry->failureTag() : '' }}</p>
+                        <ul class="mt-1.5 space-y-0.5 font-mono text-xs text-coral-900">
+                            @foreach (explode('; ', $inquiry->failure_reason) as $attempt)
+                                <li class="break-words">{{ $attempt }}</li>
+                            @endforeach
+                        </ul>
+                        <p class="mt-2 text-xs text-coral-900/80">
+                            @switch($inquiry->failureTag())
+                                @case('Rate-limited') Gemini’s quota for this API key ran out. Waiting usually helps; for more, use another key or turn on billing in Google AI Studio. @break
+                                @case('Timed out') Gemini took longer than the time limit. Shorter thinking (GEMINI_THINKING=low) or a higher GEMINI_TIMEOUT helps. @break
+                                @case('Empty answer') The model used its whole budget thinking. Lower GEMINI_THINKING or raise GEMINI_MAX_OUTPUT_TOKENS. @break
+                                @case('Gemini busy') Google’s servers were overloaded. It usually passes within minutes. @break
+                                @case('No connection') The website couldn’t reach Google at that moment. @break
+                                @case('Model retired') The model name no longer exists. Update GEMINI_MODEL in the site settings. @break
+                                @case('Request refused') Google refused the request (often the API key or a setting). @break
+                                @default The assistant’s safety checks held this answer back.
+                            @endswitch
+                        </p>
+                    </div>
+                @endif
+                @if ($inquiry->answered_by || $inquiry->response_ms)
+                    <p class="mt-3 text-xs text-gray-500">
+                        {{ $inquiry->answered_by ? 'Answered by '.$inquiry->answered_by : 'Gemini was asked' }}{{ $inquiry->response_ms !== null ? ' in '.number_format($inquiry->response_ms / 1000, 1).' s' : '' }}
+                    </p>
+                @endif
+
                 <p class="mt-5 text-xs font-semibold uppercase tracking-wider text-gray-500">Answer</p>
                 <p class="mt-1 whitespace-pre-line break-words rounded-2xl bg-sand-50 p-4 text-gray-800">{{ $inquiry->for_staff ? 'No assistant answer: the owner or staff had taken over this chat. Open it as a live chat to see their replies.' : $inquiry->response }}</p>
             </section>

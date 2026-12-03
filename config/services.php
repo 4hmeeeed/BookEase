@@ -50,6 +50,9 @@ return [
         'fallback_models' => array_values(array_filter(array_map('trim', explode(',', (string) env('GEMINI_FALLBACK_MODELS', 'gemini-3.1-flash-lite'))))),
         // Seconds for all attempts together, so a guest never waits on a chain of timeouts.
         'total_timeout' => (int) env('GEMINI_TOTAL_TIMEOUT', 40),
+        // How much the model "thinks" before answering: a level (e.g. low) or a token budget
+        // (e.g. 512). Empty = the model's default. Less thinking = faster answers.
+        'thinking' => (string) env('GEMINI_THINKING', ''),
     ],
 
     // "Continue with Google" (guests only). Free OAuth client from Google Cloud Console.

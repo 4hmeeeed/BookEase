@@ -70,6 +70,9 @@
                                     <span class="badge badge-checked-in">To staff</span>
                                 @elseif ($inquiry->was_fallback)
                                     <span class="badge badge-rejected">Fallback</span>
+                                    @if ($tag = $inquiry->failureTag())
+                                        <span class="badge bg-sand-100 text-lagoon-900 ring-1 ring-sand-300">{{ $tag }}</span>
+                                    @endif
                                 @else
                                     <span class="badge badge-confirmed">Answered</span>
                                 @endif

@@ -61,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
             maxOutputTokens: (int) config('services.gemini.max_output_tokens', 1024),
             fallbackModels: array_values((array) config('services.gemini.fallback_models', [])),
             totalTimeout: (int) config('services.gemini.total_timeout', 40),
+            thinking: (string) config('services.gemini.thinking', ''),
         ));
     }
 
