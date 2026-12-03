@@ -208,7 +208,9 @@ class ChatbotService
                 ? "- Online payment is by GCash or Maya through the website's secure checkout, from the guest's booking page. Guests may pay a {$down}% down payment or the full amount, and pay the remaining balance later."
                 : (app(WalletTransferService::class)->enabled()
                     ? '- Guests pay at the resort\'s front desk, or send GCash or Maya to the resort\'s own wallet shown on their booking page and upload the transfer receipt there. Resort staff check every receipt before the payment is recorded. Guests should only send money to the wallet shown on their booking page.'
-                    : '- Online payment is not available on the website. Guests pay at the resort\'s front desk.'),
+                        .$this->downPaymentSentence($down, 'the same way or at the front desk')
+                    : '- Online payment is not available on the website. Guests pay at the resort\'s front desk.'
+                        .$this->downPaymentSentence($down, 'at the front desk')),
             '- Payments made in person are recorded by resort staff, and an electronic receipt is issued for every payment.',
             '- Guests can cancel their own pending or confirmed booking from "My bookings" before the check-in date.',
             '- The total price is the nightly rate times the number of nights; the booking page shows the exact total.',
@@ -260,6 +262,20 @@ class ChatbotService
     private function day(CarbonImmutable $date): string
     {
         return $date->format('D, M j, Y');
+    }
+
+    /**
+     * The first-payment choice PaymentService::amountOptions() offers
+     * (down payment or full, then the balance). Empty when no down payment
+     * is configured, so the model never quotes one that doesn't exist.
+     */
+    private function downPaymentSentence(int $percent, string $balanceWhere): string
+    {
+        if ($percent <= 0 || $percent >= 100) {
+            return '';
+        }
+
+        return " Guests may pay a {$percent}% down payment or the full amount first, then settle the remaining balance {$balanceWhere}.";
     }
 
     /** Spells out noon for the model: '12:00 NN' → '12:00 NN (noon)'. */

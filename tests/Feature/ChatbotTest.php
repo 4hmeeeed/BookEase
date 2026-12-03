@@ -163,6 +163,46 @@ class ChatbotTest extends TestCase
         $this->assertStringContainsString('One online booking can be at most 2 nights. Reservations are made 3 to 5 days before arrival.', $context);
     }
 
+    public function test_context_explains_the_down_payment_when_guests_send_to_the_resort_wallet(): void
+    {
+        config([
+            'bookease.payments.online' => false,
+            'bookease.payments.down_payment_percent' => 30,
+            'bookease.payments.wallets.gcash' => ['name' => 'Labnasan Resort', 'number' => '0917 123 4567'],
+        ]);
+
+        $context = app(ChatbotService::class)->buildContext();
+
+        $this->assertStringContainsString('upload the transfer receipt there', $context);
+        $this->assertStringContainsString('Guests may pay a 30% down payment or the full amount first, then settle the remaining balance the same way or at the front desk.', $context);
+    }
+
+    public function test_context_explains_the_down_payment_when_only_the_front_desk_takes_payments(): void
+    {
+        config([
+            'bookease.payments.online' => false,
+            'bookease.payments.down_payment_percent' => 50,
+            'bookease.payments.wallets.gcash' => ['name' => null, 'number' => null],
+            'bookease.payments.wallets.maya' => ['name' => null, 'number' => null],
+        ]);
+
+        $context = app(ChatbotService::class)->buildContext();
+
+        $this->assertStringContainsString('Guests pay at the resort\'s front desk.', $context);
+        $this->assertStringContainsString('Guests may pay a 50% down payment or the full amount first, then settle the remaining balance at the front desk.', $context);
+    }
+
+    public function test_context_skips_the_down_payment_when_none_is_configured(): void
+    {
+        config([
+            'bookease.payments.online' => false,
+            'bookease.payments.down_payment_percent' => 0,
+            'bookease.payments.wallets.gcash' => ['name' => 'Labnasan Resort', 'number' => '0917 123 4567'],
+        ]);
+
+        $this->assertStringNotContainsString('down payment', app(ChatbotService::class)->buildContext());
+    }
+
     public function test_context_without_contact_details_says_so_instead_of_inventing_them(): void
     {
         $this->geminiReplies('ok');
