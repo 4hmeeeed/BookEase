@@ -115,15 +115,6 @@ class Cottage extends Model
             : null);
     }
 
-    /**
-     * A stock stand-in, not a photo of the resort: the seeder and the live
-     * demo set store those as cottages/sample-*.jpg, uploads get random names.
-     */
-    protected function hasSamplePhoto(): Attribute
-    {
-        return Attribute::get(fn () => str_starts_with((string) $this->image_path, 'cottages/sample-'));
-    }
-
     /** The credit a sample photo's licence asks for, if any. */
     protected function photoCredit(): Attribute
     {

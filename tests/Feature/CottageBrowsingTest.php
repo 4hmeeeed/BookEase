@@ -74,14 +74,6 @@ class CottageBrowsingTest extends TestCase
             ->assertSee('5');
     }
 
-    public function test_stock_photos_are_tagged_as_samples(): void
-    {
-        $sample = Cottage::factory()->create(['name' => 'Stock Unit']);
-        $sample->forceFill(['image_path' => 'cottages/sample-white-cottage.jpg'])->save();
-
-        $this->get("/cottages/{$sample->id}")->assertOk()->assertSee('Sample photo');
-    }
-
     public function test_a_credited_sample_photo_names_its_photographer(): void
     {
         config(['bookease.photo_credits' => ['cottages/sample-credited.jpg' => 'Photo: someone, CC BY 2.0']]);
@@ -91,12 +83,13 @@ class CottageBrowsingTest extends TestCase
         $this->get("/cottages/{$sample->id}")->assertOk()->assertSee('Photo: someone, CC BY 2.0');
     }
 
-    public function test_uploaded_photos_are_not_tagged(): void
+    public function test_photos_carry_no_sample_tag(): void
     {
-        $real = Cottage::factory()->create(['name' => 'Real Unit']);
-        $real->forceFill(['image_path' => 'cottages/Abc123.jpg'])->save();
+        $unit = Cottage::factory()->create(['name' => 'Photo Unit']);
+        $unit->forceFill(['image_path' => 'cottages/sample-white-cottage.jpg'])->save();
 
-        $this->get("/cottages/{$real->id}")->assertOk()->assertDontSee('Sample photo');
+        $this->get("/cottages/{$unit->id}")->assertOk()->assertDontSee('Sample photo');
+        $this->get('/cottages')->assertOk()->assertDontSee('Sample photo');
     }
 
     public function test_delisted_unit_detail_page_is_404(): void
