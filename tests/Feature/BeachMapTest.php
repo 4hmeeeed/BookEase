@@ -86,6 +86,26 @@ class BeachMapTest extends TestCase
         $this->get('/cottages?check_in=2026-12-10&check_out=2026-12-11')->assertOk()->assertSee('Booked for your dates');
     }
 
+    /** TC-03: the list shows only free units; a booked unit on the map can't be reserved for those dates. */
+    public function test_tc03_booked_units_are_on_the_map_but_not_bookable_or_listed(): void
+    {
+        Booking::factory()->for($this->kubo)->stay('2026-12-10', '2026-12-12')->status(BookingStatus::Confirmed)->create();
+        $guest = \App\Models\User::factory()->create();
+
+        $this->get('/cottages?check_in=2026-12-10&check_out=2026-12-11')
+            ->assertOk()
+            ->assertSee('Booked for your dates')
+            ->assertSeeInOrder(['Seaside Cottage', 'Free for your dates'])
+            ->assertViewHas('cottages', fn ($list) => $list->pluck('id')->all() === [$this->cottage->id]);
+
+        $this->actingAs($guest)->post("/cottages/{$this->kubo->id}/book", [
+            'check_in' => '2026-12-10', 'check_out' => '2026-12-11', 'guests_count' => 2,
+            'phone' => '09171234567', 'agree' => '1',
+        ])->assertSessionHasNoErrors()->assertSessionHas('error');
+
+        $this->assertSame(1, Booking::count());
+    }
+
     public function test_no_map_until_the_owner_places_a_unit(): void
     {
         Cottage::query()->update(['map_spot' => null]);

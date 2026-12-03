@@ -32,6 +32,14 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Same results on every machine, whatever the local .env says. Fixtures
+             book weeks ahead, so the window is wide here; tests of the owner's
+             2-night / 3-to-5-day rules set those limits themselves. -->
+        <env name="BOOKEASE_MAX_NIGHTS" value="30"/>
+        <env name="BOOKEASE_BOOKING_WINDOW_DAYS" value="365"/>
+        <env name="BOOKEASE_MIN_ADVANCE_DAYS" value="3"/>
+        <env name="GCASH_NUMBER" value=""/>
+        <env name="MAYA_NUMBER" value=""/>
         <!-- Compile test views apart from the running dev server's: on Windows a
              compiled view can't be replaced while the other process has it open. -->
         <env name="VIEW_COMPILED_PATH" value="storage/framework/views/testing"/>
