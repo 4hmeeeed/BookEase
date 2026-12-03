@@ -74,6 +74,22 @@ class CottageBrowsingTest extends TestCase
             ->assertSee('5');
     }
 
+    public function test_stock_photos_are_tagged_as_samples(): void
+    {
+        $sample = Cottage::factory()->create(['name' => 'Stock Unit']);
+        $sample->forceFill(['image_path' => 'cottages/sample-white-cottage.jpg'])->save();
+
+        $this->get("/cottages/{$sample->id}")->assertOk()->assertSee('Sample photo');
+    }
+
+    public function test_uploaded_photos_are_not_tagged(): void
+    {
+        $real = Cottage::factory()->create(['name' => 'Real Unit']);
+        $real->forceFill(['image_path' => 'cottages/Abc123.jpg'])->save();
+
+        $this->get("/cottages/{$real->id}")->assertOk()->assertDontSee('Sample photo');
+    }
+
     public function test_delisted_unit_detail_page_is_404(): void
     {
         $cottage = Cottage::factory()->delisted()->create();

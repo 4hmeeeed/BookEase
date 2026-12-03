@@ -115,6 +115,15 @@ class Cottage extends Model
             : null);
     }
 
+    /**
+     * A stock stand-in, not a photo of the resort: the seeder and the live
+     * demo set store those as cottages/sample-*.jpg, uploads get random names.
+     */
+    protected function hasSamplePhoto(): Attribute
+    {
+        return Attribute::get(fn () => str_starts_with((string) $this->image_path, 'cottages/sample-'));
+    }
+
     protected function formattedPrice(): Attribute
     {
         return Attribute::get(fn () => Money::format($this->price_per_night));
