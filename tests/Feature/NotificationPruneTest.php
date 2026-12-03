@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Read alerts are kept for 90 days, then deleted (Data Privacy Act: keep
- * only what is still needed). Unread ones stay until someone reads them.
+ * only what is still needed). Unread ones stay for a year, then go too.
  */
 class NotificationPruneTest extends TestCase
 {
@@ -33,14 +33,17 @@ class NotificationPruneTest extends TestCase
         $recent = $alert(['read_at' => now()->subDays(89)]);
         $unread = $alert([]);
         $unread->forceFill(['created_at' => now()->subDays(200)])->save();
+        $forgotten = $alert([]);
+        $forgotten->forceFill(['created_at' => now()->subDays(366)])->save();
 
         $this->artisan('notifications:prune-read')
-            ->expectsOutputToContain('Deleted 1 read')
+            ->expectsOutputToContain('Deleted 1 read notification older than 90 days and 1 unread older than a year.')
             ->assertSuccessful();
 
         $this->assertModelMissing($old);
         $this->assertModelExists($recent);
         $this->assertModelExists($unread);
+        $this->assertModelMissing($forgotten);
     }
 
     public function test_the_cleanup_is_scheduled_daily(): void
