@@ -48,7 +48,7 @@ export default ({ places = [], units = [], kinds = {}, board }) => ({
         return { w: kind.w, h: kind.h };
     },
 
-    /** Inline position and size, in % of the board. */
+    /** Inline position and size, in % of the board; buildings nearer the front stand over those behind. */
     boxStyle(place) {
         const { w, h } = this.size(place);
         return {
@@ -56,7 +56,24 @@ export default ({ places = [], units = [], kinds = {}, board }) => ({
             top: `${((place.y - h / 2) / this.board.h) * 100}%`,
             width: `${(w / this.board.w) * 100}%`,
             height: `${(h / this.board.h) * 100}%`,
+            zIndex: this.dragging?.place === place ? 1000 : Math.round(place.y + h / 2),
         };
+    },
+
+    /**
+     * Is palm i (board.palms) clear of every building and its names? Same
+     * rule as MapPlace::palmsClearOf(), so the editor shows the palms guests see.
+     */
+    palmClear(i) {
+        const [x, y, scale, , lean] = this.board.palms[i];
+        const crownX = x + lean * scale;
+        const palm = [crownX - 22 * scale, y - 48 * scale, crownX + 22 * scale, y + 4];
+        return !this.places.some((place) => {
+            const { w, h } = this.size(place);
+            const [left, top, right, bottom] = this.board.labelRoom[place.kind] ?? [6, 6, 6, 6];
+            return palm[2] > place.x - w / 2 - left && palm[0] < place.x + w / 2 + right
+                && palm[3] > place.y - h / 2 - top && palm[1] < place.y + h / 2 + bottom;
+        });
     },
 
     floors(place) {

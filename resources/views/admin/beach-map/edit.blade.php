@@ -28,10 +28,11 @@
         <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
             {{-- The board --}}
             <div class="min-w-0">
-                <div class="overflow-x-auto rounded-2xl border border-lagoon-950/10 bg-cream-deep shadow-sm">
+                <div class="overflow-x-auto rounded-2xl border border-lagoon-950/10 bg-sand-100 shadow-sm">
                     <div x-ref="board" class="relative aspect-[820/460] min-w-[620px] select-none" @pointerdown.self="select(null)">
+                        {{-- The same beach and drawings guests see; a palm steps aside while a building stands on it. --}}
                         <svg viewBox="0 0 820 460" class="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
-                            <x-beach-map-ground id="editor-grid" />
+                            <x-beach-map-ground :palms="\App\Models\MapPlace::PALMS" editor />
                         </svg>
 
                         <template x-for="place in places" :key="place.key">
@@ -39,7 +40,7 @@
                                     class="group absolute touch-none rounded-sm outline-none transition-[box-shadow,filter] duration-150 focus-visible:ring-2 focus-visible:ring-coral-500 focus-visible:ring-offset-2"
                                     :class="[
                                         dragging?.place === place ? 'cursor-grabbing drop-shadow-lg' : 'cursor-grab hover:drop-shadow-md',
-                                        selectedKey === place.key ? 'ring-2 ring-coral-500 ring-offset-2 ring-offset-cream-deep' : '',
+                                        selectedKey === place.key ? 'ring-2 ring-coral-500 ring-offset-2 ring-offset-sand-100' : '',
                                     ]"
                                     :style="boxStyle(place)"
                                     :aria-label="title(place) + (summary(place) ? ', ' + summary(place) : '') + '. Drag or use the arrow keys to move it.'"
@@ -47,43 +48,46 @@
                                     @pointerdown="pointerDown($event, place)"
                                     @keydown="nudge($event, place)"
                                     @click="select(place)">
-                                {{-- cottage: hip roof from above --}}
+                                {{-- The guests' drawings (x-beach-map-art). A place with no unit yet has a dashed plot around it. --}}
                                 <svg x-show="place.kind === 'cottage'" viewBox="0 0 58 38" preserveAspectRatio="none" class="h-full w-full overflow-visible" aria-hidden="true">
-                                    <rect x="0.8" y="0.8" width="56.4" height="36.4" rx="3" stroke-width="1.6" :class="place.units[1] ? 'fill-lagoon-200 stroke-lagoon-800' : 'fill-white/40 stroke-sand-500'" :stroke-dasharray="place.units[1] ? null : '4 3'" />
-                                    <path d="M1 1 57 37M57 1 1 37" class="stroke-lagoon-800" stroke-width="0.7" opacity=".45" />
+                                    <rect x="-6" y="-6" width="70" height="50" rx="7" x-show="!place.units[1]" class="fill-white/30 stroke-sand-600" stroke-width="1.4" stroke-dasharray="5 4" />
+                                    <x-beach-map-art kind="cottage" part="shadow" />
+                                    <x-beach-map-art kind="cottage" />
                                 </svg>
-                                {{-- two-storey bahay kubo: upper floor (roof + top storey), ground floor --}}
                                 <svg x-show="place.kind === 'kubo'" viewBox="0 0 70 100" preserveAspectRatio="none" class="h-full w-full overflow-visible" aria-hidden="true">
-                                    <path d="M0.8 32 35 0.8 69.2 32V62H0.8Z" stroke-width="1.6" stroke-linejoin="round" :class="place.units[2] ? 'fill-lagoon-200 stroke-lagoon-800' : 'fill-white/40 stroke-sand-500'" :stroke-dasharray="place.units[2] ? null : '4 3'" />
-                                    <path d="M0.8 62H69.2V99.2H0.8Z" stroke-width="1.6" :class="place.units[1] ? 'fill-lagoon-300 stroke-lagoon-800' : 'fill-white/40 stroke-sand-500'" :stroke-dasharray="place.units[1] ? null : '4 3'" />
-                                    <rect x="27" y="76" width="16" height="24" class="fill-none stroke-lagoon-800" stroke-width="1" opacity=".6" />
-                                    <text x="35" y="50" text-anchor="middle" font-size="10" class="fill-lagoon-900 font-sans font-semibold">2F</text>
-                                    <text x="12" y="85" text-anchor="middle" font-size="10" class="fill-lagoon-900 font-sans font-semibold">1F</text>
+                                    <rect x="-9" y="-6" width="88" height="68" rx="7" x-show="!place.units[2]" class="fill-white/30 stroke-sand-600" stroke-width="1.4" stroke-dasharray="5 4" />
+                                    <rect x="-1" y="64" width="72" height="42" rx="7" x-show="!place.units[1]" class="fill-white/30 stroke-sand-600" stroke-width="1.4" stroke-dasharray="5 4" />
+                                    <x-beach-map-art kind="kubo" part="shadow" />
+                                    <x-beach-map-art kind="kubo" />
+                                    {{-- which floor is which, for pinning units --}}
+                                    <g class="font-sans font-semibold" font-size="9" stroke="#f7efdf" stroke-width="3" stroke-linejoin="round" paint-order="stroke">
+                                        <text x="35" y="57.5" text-anchor="middle" class="fill-lagoon-950">2F</text>
+                                        <text x="35" y="70.5" text-anchor="middle" class="fill-lagoon-950">1F</text>
+                                    </g>
                                 </svg>
-                                {{-- function hall --}}
                                 <svg x-show="place.kind === 'hall'" viewBox="0 0 250 92" preserveAspectRatio="none" class="h-full w-full overflow-visible" aria-hidden="true">
-                                    <rect x="0.9" y="0.9" width="248.2" height="90.2" rx="4" stroke-width="1.8" :class="place.units[1] ? 'fill-lagoon-200 stroke-lagoon-800' : 'fill-white/40 stroke-sand-500'" :stroke-dasharray="place.units[1] ? null : '5 4'" />
-                                    <rect x="6" y="6" width="238" height="80" rx="2" class="fill-none stroke-lagoon-800" stroke-width="0.6" opacity=".4" />
+                                    <rect x="-6" y="-6" width="262" height="104" rx="7" x-show="!place.units[1]" class="fill-white/30 stroke-sand-600" stroke-width="1.4" stroke-dasharray="5 4" />
+                                    <x-beach-map-art kind="hall" part="shadow" />
+                                    <x-beach-map-art kind="hall" />
                                 </svg>
-                                {{-- landmark --}}
                                 <svg x-show="place.kind === 'landmark'" viewBox="0 0 72 52" preserveAspectRatio="none" class="h-full w-full overflow-visible" aria-hidden="true">
-                                    <ellipse cx="36" cy="26" rx="35" ry="25" class="fill-sand-100 stroke-gray-500" stroke-width="1.5" />
-                                    <circle cx="36" cy="22" r="5" class="fill-gray-500" />
+                                    <x-beach-map-art kind="landmark" part="shadow" />
+                                    <x-beach-map-art kind="landmark" />
                                 </svg>
 
                                 {{-- Name and pinned units: right of a cottage, under the rest, inside the hall --}}
-                                <span class="pointer-events-none absolute whitespace-nowrap text-left leading-tight"
+                                <span class="pointer-events-none absolute whitespace-nowrap text-left leading-tight [text-shadow:0_0_2px_#f7efdf,0_0_3px_#f7efdf,0_0_4px_#f7efdf]"
                                       :class="{
                                           'left-full top-0 ml-1.5': place.kind === 'cottage',
                                           'left-1/2 top-full mt-1 -translate-x-1/2 text-center': place.kind === 'kubo' || place.kind === 'landmark',
-                                          'inset-0 grid place-content-center text-center': place.kind === 'hall',
+                                          'inset-x-0 top-[38%] text-center [text-shadow:none] [&_span]:!text-cream': place.kind === 'hall',
                                       }">
                                     {{-- The unit(s) first; the place's name below, small. Full text is in the side panel. --}}
                                     <span class="block max-w-[10rem] truncate whitespace-nowrap font-serif text-[11px] font-semibold"
                                           :class="place.kind === 'landmark' ? 'italic font-normal text-gray-600' : (summary(place) && summary(place) !== 'No unit yet' ? 'text-lagoon-950' : 'italic font-normal text-sand-700')"
                                           x-text="place.kind === 'landmark' || !summary(place) || summary(place) === 'No unit yet' ? title(place) : summary(place)"></span>
                                     <span x-show="place.kind !== 'landmark' && summary(place) && summary(place) !== 'No unit yet'"
-                                          class="block max-w-[10rem] truncate whitespace-nowrap text-[9.5px] font-semibold uppercase tracking-wide text-lagoon-700" x-text="title(place)"></span>
+                                          class="block max-w-[10rem] truncate whitespace-nowrap text-[9.5px] font-semibold text-lagoon-700" x-text="title(place)"></span>
                                 </span>
                             </button>
                         </template>

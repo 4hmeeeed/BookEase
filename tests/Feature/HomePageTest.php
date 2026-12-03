@@ -47,7 +47,7 @@ class HomePageTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Seaside Cottage, ₱1,500.00/night. Open this unit')
-            ->assertSee('<rect x="671" y="281" width="58" height="38"', false) // centred on 700, 300 like the Cottages page map
+            ->assertSee('<g transform="translate(671 281)">', false) // the cottage drawn centred on 700, 300, like the Cottages page map
             ->assertSee('Karaoke stage')
             ->assertDontSee('Illustrative chart');
     }

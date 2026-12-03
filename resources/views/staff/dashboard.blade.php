@@ -35,10 +35,10 @@
                     <h2 id="beach-today-heading" class="font-serif text-lg font-semibold text-lagoon-950">Today on the beach</h2>
                     <p class="mt-1 text-sm text-gray-600">Tap a taken unit to open its booking.</p>
                     <ul class="mt-4 space-y-2 text-sm">
-                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-ocean-800 bg-ocean-300"></span> In house</li>
-                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-lagoon-800 bg-lagoon-300"></span> Arriving (confirmed)</li>
-                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-sand-700 bg-sand-300"></span> Due out</li>
-                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-lagoon-700 bg-white"></span> Free</li>
+                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded border-[1.5px] border-ocean-700 bg-ocean-300/70"></span> In house</li>
+                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded border-[1.5px] border-lagoon-700 bg-lagoon-300/70"></span> Arriving (confirmed)</li>
+                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded border-[1.5px] border-sand-700 bg-sand-400/60"></span> Due out</li>
+                        <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded border border-dashed border-sand-400"></span> Free</li>
                     </ul>
                 </div>
             </section>

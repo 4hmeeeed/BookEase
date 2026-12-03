@@ -8,6 +8,8 @@ use App\Models\Cottage;
 use App\Models\MapPlace;
 use App\Models\User;
 use App\Services\BeachMapService;
+use App\Services\ChatbotService;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -153,6 +155,30 @@ class BeachMapTest extends TestCase
             ->assertSee(route('cottages.show', $this->kubo), false);
     }
 
+    public function test_palms_grow_only_where_no_building_or_name_stands(): void
+    {
+        $places = MapPlace::all();
+        $clear = MapPlace::palmsClearOf($places);
+
+        $this->assertGreaterThanOrEqual(10, count($clear), 'the starting layout leaves room for a good stand of palms');
+        foreach ($clear as $palm) {
+            foreach ($places as $place) {
+                $this->assertFalse(MapPlace::overlaps(MapPlace::palmBox($palm), $place->footprint()), "a palm stands on {$place->label}");
+            }
+        }
+
+        // The owner drags the empty cottage onto the first palm: that palm makes way.
+        [$x, $y] = MapPlace::PALMS[0];
+        $this->place('Cottage row, 4th from the sea')->update(['x' => $x + 20, 'y' => $y + 20]);
+        $this->assertArrayHasKey(0, $clear);
+        $this->assertArrayNotHasKey(0, MapPlace::palmsClearOf(MapPlace::all()));
+
+        $this->get('/cottages')->assertSee('href="#bm-palm"', false);
+        $this->actingAs($this->owner)->get('/admin/beach-map')->assertOk()
+            ->assertSee('x-show="palmClear(0)"', false) // the editor shows or hides each palm as places move
+            ->assertSee('href="#bm-palm"', false);
+    }
+
     public function test_each_floor_of_a_kubo_is_its_own_unit_on_the_map(): void
     {
         $upstairs = Cottage::factory()->onMap($this->place('Bahay kubo, front left'), floor: 2)->create(['name' => 'Kubo Uno Upstairs']);
@@ -167,7 +193,7 @@ class BeachMapTest extends TestCase
     public function test_a_kubo_units_floor_and_rate_sit_on_separate_lines(): void
     {
         // On one line they ran wider than the gap between two kubo and overlapped the neighbour's.
-        $rate = \App\Support\Money::format($this->kubo->price_per_night).'/night';
+        $rate = Money::format($this->kubo->price_per_night).'/night';
 
         $this->get('/cottages')->assertOk()
             ->assertSee('>Ground floor</text>', false)
@@ -235,7 +261,7 @@ class BeachMapTest extends TestCase
         MapPlace::create(['kind' => 'cottage', 'label' => null, 'x' => 700, 'y' => 420]);
         $unnamed = Cottage::factory()->onMap(MapPlace::latest('id')->first())->create(['name' => 'Back Cottage']);
 
-        $context = app(\App\Services\ChatbotService::class)->buildContext();
+        $context = app(ChatbotService::class)->buildContext();
 
         $this->assertStringContainsString('GROUNDS: The sea runs along one side.', $context);
         $this->assertStringContainsString('Karaoke stage', $context);
@@ -246,14 +272,14 @@ class BeachMapTest extends TestCase
 
     public function test_saving_the_layout_refreshes_what_the_chatbot_knows(): void
     {
-        $before = app(\App\Services\ChatbotService::class)->buildContext();
+        $before = app(ChatbotService::class)->buildContext();
         $places = $this->layout();
         $places[] = ['id' => null, 'kind' => 'landmark', 'label' => 'Parking', 'x' => 760, 'y' => 430, 'units' => []];
 
         $this->saveLayout($places)->assertSessionHasNoErrors();
 
         $this->assertStringNotContainsString('Parking', $before);
-        $this->assertStringContainsString('Parking', app(\App\Services\ChatbotService::class)->buildContext());
+        $this->assertStringContainsString('Parking', app(ChatbotService::class)->buildContext());
     }
 
     public function test_staff_see_who_is_where_today(): void

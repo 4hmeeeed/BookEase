@@ -96,8 +96,8 @@
                     </p>
                     @if ($checkIn)
                         <ul class="mt-4 space-y-2 text-sm">
-                            <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-lagoon-800 bg-lagoon-200"></span> Free for your dates</li>
-                            <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm border border-gray-400 bg-sand-100"></span> Booked for your dates</li>
+                            <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded border-[1.5px] border-lagoon-600 bg-lagoon-300/60"></span> Free for your dates</li>
+                            <li class="flex items-center gap-2"><span class="h-3.5 w-5 rounded-sm bg-sand-400/45"></span> Booked for your dates (faded)</li>
                         </ul>
                     @endif
                     <p class="mt-4 text-xs text-gray-500 sm:hidden">Swipe the map sideways to see all of it.</p>
