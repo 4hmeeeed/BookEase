@@ -113,12 +113,16 @@
                                 if (! $spot || ! $spot['cottage']) continue;
                                 [, , $caption] = $look($spot, null);
                             @endphp
+                            {{-- Floor and rate on their own lines: together they ran wider than the gap to the next kubo. --}}
                             <g aria-hidden="true">
                                 <text x="{{ $place->x }}" y="{{ $lineY }}" text-anchor="middle" font-size="12" class="fill-lagoon-950 font-serif font-semibold">{{ \Illuminate\Support\Str::limit($spot['cottage']->name, 19) }}</text>
-                                <text x="{{ $place->x }}" y="{{ $lineY + 12 }}" text-anchor="middle" font-size="9.5"
-                                      @class(['font-sans font-semibold uppercase tracking-wider', 'fill-gray-500' => $spot['status'] === 'booked', 'fill-lagoon-700' => $spot['status'] !== 'booked'])>{{ ucfirst(\App\Models\MapPlace::floorName($floor)) }}{{ $caption ? ' · '.$caption : '' }}</text>
+                                <text x="{{ $place->x }}" y="{{ $lineY + 12 }}" text-anchor="middle" font-size="9.5" class="fill-gray-500 font-sans font-semibold uppercase tracking-wider">{{ ucfirst(\App\Models\MapPlace::floorName($floor)) }}</text>
+                                @if ($caption)
+                                    <text x="{{ $place->x }}" y="{{ $lineY + 23 }}" text-anchor="middle" font-size="9.5"
+                                          @class(['font-sans font-semibold uppercase tracking-wider', 'fill-gray-500' => $spot['status'] === 'booked', 'fill-lagoon-700' => $spot['status'] !== 'booked'])>{{ $caption }}</text>
+                                @endif
                             </g>
-                            @php $lineY += 28; @endphp
+                            @php $lineY += $caption ? 39 : 28; @endphp
                         @endforeach
                     @endif
                     @break

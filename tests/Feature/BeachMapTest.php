@@ -164,6 +164,17 @@ class BeachMapTest extends TestCase
         $this->get('/cottages')->assertSee(route('cottages.show', $upstairs), false)->assertSee('Upper floor');
     }
 
+    public function test_a_kubo_units_floor_and_rate_sit_on_separate_lines(): void
+    {
+        // On one line they ran wider than the gap between two kubo and overlapped the neighbour's.
+        $rate = \App\Support\Money::format($this->kubo->price_per_night).'/night';
+
+        $this->get('/cottages')->assertOk()
+            ->assertSee('>Ground floor</text>', false)
+            ->assertSee('>'.$rate.'</text>', false)
+            ->assertDontSee('Ground floor · ', false);
+    }
+
     public function test_with_dates_the_map_says_which_units_are_free(): void
     {
         Booking::factory()->for($this->kubo)->stay('2026-12-10', '2026-12-12')->status(BookingStatus::Confirmed)->create();
