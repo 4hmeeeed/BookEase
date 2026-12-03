@@ -12,7 +12,7 @@ BookEase is a web-based booking and management system with AI chatbot and e-wall
 - Blade + Tailwind CSS + Alpine.js
 - Laravel Breeze (Blade stack) for authentication
 - Google Gemini API (RAG chatbot)
-- Philippine payment gateway (GCash + Maya) – sandbox first
+- GCash/Maya by direct wallet transfer with staff verification
 - No React, Vue, Livewire, or Inertia unless explicitly requested later
 
 ## Design System (Very Important)
@@ -46,12 +46,13 @@ Avoid generic purple gradients, overused glassmorphism, and cookie-cutter AI lay
 2. **Blocking statuses:** pending, confirmed, checked_in
    - rejected, cancelled, checked_out release the dates
 
-3. **Payment**
-   - Only accept GCash and Maya through the payment gateway
-   - Never store wallet credentials
-   - Confirm payments only via signed webhook/callback
-   - Support down payment + balance
-   - Issue electronic receipt after successful payment
+3. **Payment** (decision, Dec 2026: no payment gateway; the resort has no business account)
+   - Guests pay at the front desk, or send GCash/Maya to the resort's own wallet and upload the receipt screenshot.
+   - A payment counts only after staff verify it in the wallet app (Verify / Not received); every decision is logged.
+   - Never store wallet credentials; never ask for MPIN/OTP.
+   - Support down payment (BOOKEASE_DOWN_PAYMENT_PERCENT) + balance; amounts never exceed the balance.
+   - Issue an electronic receipt after every recorded payment.
+   - Gateway code (PayMongo/Fake) stays disabled (PAYMENT_DRIVER=none).
 
 4. **Roles (RBAC)**
    - Guest
@@ -94,7 +95,7 @@ Avoid generic purple gradients, overused glassmorphism, and cookie-cutter AI lay
 2. Cottages CRUD + seeder
 3. Availability service + tests
 4. Booking flow
-5. Payment integration (sandbox)
+5. Manual e-wallet payment + staff verification
 6. Chatbot (RAG)
 7. Admin dashboard & reports
 8. Polish transitions, 3D effects, and responsiveness
@@ -102,7 +103,6 @@ Avoid generic purple gradients, overused glassmorphism, and cookie-cutter AI lay
 ## Important Constraints
 - Responsive (mobile-first)
 - No offline mode
-- Payment stays in sandbox until explicitly moved to live
 - Chatbot must never hallucinate resort data
 - Follow Data Privacy Act principles (collect only necessary data)
 
