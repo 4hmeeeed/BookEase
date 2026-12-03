@@ -79,7 +79,7 @@ class BeachMapRequest extends FormRequest
                     if (! in_array((int) $floor, $floors, true)) {
                         $validator->errors()->add("places.{$i}.units", $floors === []
                             ? 'A landmark can’t hold a unit.'
-                            : 'Only a bahay kubo has an upper floor.');
+                            : 'Each building holds one unit; a bahay kubo is booked whole, both floors together.');
                     }
                     if (isset($seen[$cottageId])) {
                         $validator->errors()->add("places.{$i}.units", 'A unit can be in only one place on the map.');

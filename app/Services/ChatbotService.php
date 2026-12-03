@@ -165,7 +165,7 @@ class ChatbotService
 
         $parts = $places->where('kind', '!=', 'landmark')->groupBy('kind')
             ->map(fn ($group, $kind) => match ($kind) {
-                'kubo' => $group->count().' two-storey bahay kubo (each floor can be booked as its own unit)',
+                'kubo' => $group->count().' two-storey bahay kubo (each booked whole, both floors together)',
                 default => $group->count().' '.Str::lower(Str::plural(MapPlace::KINDS[$kind][0], $group->count())),
             })
             ->values()
@@ -186,7 +186,7 @@ class ChatbotService
 
         $cottages = Cottage::active()->orderBy('price_per_night')->orderBy('name')
             ->with('mapPlace')
-            ->get(['id', 'name', 'type', 'map_place_id', 'map_floor', 'capacity', 'price_per_night', 'description']);
+            ->get(['id', 'name', 'type', 'map_place_id', 'map_floor', 'capacity', 'price_per_night', 'description', 'amenities']);
 
         [$firstCheckIn, $lastCheckIn] = $this->availability->checkInRange();
         $saturday = $today->isSaturday() ? $today : $today->next(CarbonImmutable::SATURDAY);
@@ -230,6 +230,10 @@ class ChatbotService
 
             if (filled($cottage->description)) {
                 $lines[] = '   Description: '.$this->oneLine($cottage->description);
+            }
+
+            if (filled($cottage->amenities)) {
+                $lines[] = '   Amenities: '.$this->oneLine(implode(', ', $cottage->amenities)).'.';
             }
 
             $booked = $this->availability->bookedNights($cottage, $today, $horizon);

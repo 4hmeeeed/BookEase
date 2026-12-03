@@ -34,6 +34,7 @@ class Cottage extends Model
         'capacity',
         'price_per_night',
         'description',
+        'amenities',
         'is_active',
     ];
 
@@ -54,6 +55,7 @@ class Cottage extends Model
             'capacity' => 'integer',
             'price_per_night' => 'decimal:2', // stays a string → safe for bcmath
             'is_active' => 'boolean',
+            'amenities' => 'array', // list of strings, the usual ones first
             'map_place_id' => 'integer',
             'map_floor' => 'integer',
         ];

@@ -28,6 +28,20 @@
                     <div class="mt-6 max-w-prose whitespace-pre-line leading-relaxed text-gray-700">{{ $cottage->description }}</div>
                 @endif
 
+                @if (filled($cottage->amenities))
+                    <section class="mt-8" aria-labelledby="amenities-heading">
+                        <h2 id="amenities-heading" class="font-serif text-xl text-lagoon-950">Amenities</h2>
+                        <ul class="mt-3 grid gap-x-6 gap-y-2 text-gray-700 sm:grid-cols-2">
+                            @foreach ($cottage->amenities as $amenity)
+                                <li class="flex items-start gap-2.5">
+                                    <svg class="mt-1 h-4 w-4 shrink-0 text-lagoon-600" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" /></svg>
+                                    {{ $amenity }}
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+                @endif
+
                 @include('cottages._calendar')
             </div>
         </div>

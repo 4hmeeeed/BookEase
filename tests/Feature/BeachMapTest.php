@@ -16,8 +16,8 @@ use Tests\TestCase;
 
 /**
  * The beach map. The owner lays it out: drags buildings and landmarks into
- * place, adds or removes them, and pins a unit to each building, one per floor
- * of a two-storey bahay kubo. Guests tap units to open them (Free/Booked for
+ * place, adds or removes them, and pins a unit to each building (a two-storey
+ * bahay kubo is one unit, both floors). Guests tap units to open them (Free/Booked for
  * their dates); staff see today's occupancy.
  */
 class BeachMapTest extends TestCase
@@ -59,6 +59,14 @@ class BeachMapTest extends TestCase
         return null;
     }
 
+    /** Just the map's drawing, out of a whole page. */
+    private function mapIn(string $page): string
+    {
+        $map = substr($page, strpos($page, '<svg viewBox="0 0 820 460"'));
+
+        return substr($map, 0, strpos($map, '</svg>'));
+    }
+
     /** The editor's payload for the current layout, ready to change. */
     private function layout(): array
     {
@@ -79,19 +87,19 @@ class BeachMapTest extends TestCase
         $this->assertSame(4, MapPlace::where('kind', 'kubo')->count());
         $this->assertSame(1, MapPlace::where('kind', 'hall')->count());
         $this->assertSame('Karaoke stage', MapPlace::where('kind', 'landmark')->sole()->label);
-        $this->assertSame([1, 2], $this->place('Bahay kubo, front left')->floors());
+        $this->assertSame([1], $this->place('Bahay kubo, front left')->floors(), 'a bahay kubo is booked whole, both floors together');
     }
 
-    public function test_the_owner_moves_adds_and_removes_places_and_pins_units_per_floor(): void
+    public function test_the_owner_moves_adds_and_removes_places_and_pins_a_unit_to_each_building(): void
     {
-        $upstairs = Cottage::factory()->create(['name' => 'Kubo Uno Upstairs']);
+        $second = Cottage::factory()->create(['name' => 'Kubo Dos']);
         $places = $this->layout();
         $kuboIndex = collect($places)->search(fn ($p) => $p['label'] === 'Bahay kubo, front left');
         $hallIndex = collect($places)->search(fn ($p) => $p['kind'] === 'hall');
 
         $places[$kuboIndex]['x'] = 600;
         $places[$kuboIndex]['y'] = 220;
-        $places[$kuboIndex]['units'] = [1 => $this->kubo->id, 2 => $upstairs->id];
+        $places[$kuboIndex]['units'] = [1 => $second->id];
         unset($places[$hallIndex]);
         $places[] = ['id' => null, 'kind' => 'landmark', 'label' => 'Shower <b>area</b>', 'x' => 300, 'y' => 400, 'units' => []];
 
@@ -99,12 +107,12 @@ class BeachMapTest extends TestCase
 
         $kubo = $this->place('Bahay kubo, front left');
         $this->assertSame([600, 220], [$kubo->x, $kubo->y]);
-        $this->assertSame([$kubo->id, 2], [$upstairs->fresh()->map_place_id, $upstairs->fresh()->map_floor]);
-        $this->assertSame([$kubo->id, 1], [$this->kubo->fresh()->map_place_id, $this->kubo->fresh()->map_floor]);
+        $this->assertSame([$kubo->id, 1], [$second->fresh()->map_place_id, $second->fresh()->map_floor]);
+        $this->assertNull($this->kubo->fresh()->map_place_id, 'the unit it replaced is off the map');
         $this->assertSame(0, MapPlace::where('kind', 'hall')->count());
         $this->assertSame('Shower area', MapPlace::where('kind', 'landmark')->latest('id')->value('label'));
 
-        $this->actingAs($this->owner)->get('/admin/beach-map')->assertOk()->assertSee('Kubo Uno Upstairs')->assertSee('Shower area');
+        $this->actingAs($this->owner)->get('/admin/beach-map')->assertOk()->assertSee('Kubo Dos')->assertSee('Shower area');
     }
 
     public function test_the_layout_is_checked_before_saving(): void
@@ -118,7 +126,7 @@ class BeachMapTest extends TestCase
         $bad = [
             'one unit in two places' => fn ($p) => [...$p, $first => ['units' => [1 => $this->cottage->id]] + $p[$first]],
             'a cottage has no 2nd floor' => fn ($p) => [...$p, $first => ['units' => [2 => $spare]] + $p[$first]],
-            'a kubo has no 3rd floor' => fn ($p) => [...$p, $kubo => ['units' => [3 => $spare]] + $p[$kubo]],
+            'a kubo is booked whole, not by floor' => fn ($p) => [...$p, $kubo => ['units' => [2 => $spare]] + $p[$kubo]],
             'landmarks hold no units' => fn ($p) => [...$p, $stage => ['units' => [1 => $spare]] + $p[$stage]],
             'landmarks need a name' => fn ($p) => [...$p, $stage => ['label' => ''] + $p[$stage]],
             'off the board' => fn ($p) => [...$p, $kubo => ['x' => 900] + $p[$kubo]],
@@ -179,26 +187,33 @@ class BeachMapTest extends TestCase
             ->assertSee('href="#bm-palm"', false);
     }
 
-    public function test_each_floor_of_a_kubo_is_its_own_unit_on_the_map(): void
+    public function test_a_bahay_kubo_is_one_unit_both_floors_open_it(): void
     {
-        $upstairs = Cottage::factory()->onMap($this->place('Bahay kubo, front left'), floor: 2)->create(['name' => 'Kubo Uno Upstairs']);
+        $this->assertSame(1, $this->spotOf(app(BeachMapService::class)->forGuests(), $this->kubo)['floor']);
 
-        $map = app(BeachMapService::class)->forGuests();
-        $this->assertSame(1, $this->spotOf($map, $this->kubo)['floor']);
-        $this->assertSame(2, $this->spotOf($map, $upstairs)['floor']);
+        $map = $this->mapIn($this->get('/cottages')->assertOk()->getContent());
 
-        $this->get('/cottages')->assertSee(route('cottages.show', $upstairs), false)->assertSee('Upper floor');
+        $this->assertSame(1, substr_count($map, 'href="'.route('cottages.show', $this->kubo).'"'), 'one link for the whole two-storey kubo');
+        $this->assertStringNotContainsString('floor', strtolower(strip_tags($map)));
     }
 
-    public function test_a_kubo_units_floor_and_rate_sit_on_separate_lines(): void
+    public function test_a_kubo_shows_its_name_and_rate_under_it(): void
     {
-        // On one line they ran wider than the gap between two kubo and overlapped the neighbour's.
         $rate = Money::format($this->kubo->price_per_night).'/night';
 
         $this->get('/cottages')->assertOk()
-            ->assertSee('>Ground floor</text>', false)
-            ->assertSee('>'.$rate.'</text>', false)
-            ->assertDontSee('Ground floor · ', false);
+            ->assertSee('>Kubo Uno</text>', false)
+            ->assertSee('>'.$rate.'</text>', false);
+    }
+
+    public function test_every_unit_on_the_map_opens_on_click_and_hover_shows_it(): void
+    {
+        $map = $this->mapIn($this->get('/')->assertOk()->getContent());
+
+        foreach ([$this->cottage, $this->kubo] as $unit) {
+            $this->assertStringContainsString('<a href="'.route('cottages.show', $unit).'"', $map);
+        }
+        $this->assertStringContainsString('group-hover:opacity-100', $map, 'a unit lights up under the pointer');
     }
 
     public function test_with_dates_the_map_says_which_units_are_free(): void
@@ -257,16 +272,16 @@ class BeachMapTest extends TestCase
 
     public function test_the_chatbot_knows_where_each_unit_is(): void
     {
-        $upstairs = Cottage::factory()->onMap($this->place('Bahay kubo, front left'), floor: 2)->create(['name' => 'Kubo Uno Upstairs']);
         MapPlace::create(['kind' => 'cottage', 'label' => null, 'x' => 700, 'y' => 420]);
         $unnamed = Cottage::factory()->onMap(MapPlace::latest('id')->first())->create(['name' => 'Back Cottage']);
 
         $context = app(ChatbotService::class)->buildContext();
 
         $this->assertStringContainsString('GROUNDS: The sea runs along one side.', $context);
+        $this->assertStringContainsString('4 two-storey bahay kubo (each booked whole, both floors together)', $context);
+        $this->assertStringNotContainsString('each floor can be booked', $context);
         $this->assertStringContainsString('Karaoke stage', $context);
-        $this->assertStringContainsString('Location on the grounds: Bahay kubo, front left, ground floor.', $context);
-        $this->assertStringContainsString('Location on the grounds: Bahay kubo, front left, upper floor.', $context);
+        $this->assertStringContainsString('Location on the grounds: Bahay kubo, front left.', $context);
         $this->assertStringContainsString('Location on the grounds: Cottage, further from the sea, right side.', $context);
     }
 

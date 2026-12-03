@@ -1,13 +1,13 @@
 {{--
     One building on the beach map, drawn in its own box (0,0 to its width ×
     height from App\Models\MapPlace::KINDS), seen from the front and a little
-    above with the sun at the upper left: nipa roofs, bamboo and sawali walls,
-    an iron-roofed function hall, a wooden deck for a landmark. The textures
-    come from x-beach-map-ground, so it is drawn on the same page.
+    above with the sun at the upper left: the white cottages under nipa roofs,
+    two-storey bahay kubo of bamboo and sawali, an iron-roofed function hall,
+    a wooden deck for a landmark. The textures come from x-beach-map-ground,
+    so it is drawn on the same page.
 
-    part="shadow": its shadow on the sand. A bahay kubo also draws
-    part="upper" (roof and upper storey) and part="ground" on their own, since
-    each floor is its own unit. Used by the guests' map and the owner's editor.
+    part="shadow": its shadow on the sand. Used by the guests' map and the
+    owner's editor.
 --}}
 @props(['kind', 'part' => 'all'])
 
@@ -26,21 +26,25 @@
         @if ($part === 'shadow')
             <path d="M7 7H65V33H62V43H10V33H7Z" fill="{{ $shade }}" opacity=".2" />
         @else
-            {{-- open sides: shade under the roof, a bench, posts, the floor's edge --}}
-            <path d="M4 25H54V35H4Z" fill="#4a331b" opacity=".6" />
-            <path d="M11 31.5H47" stroke="#cfa66c" stroke-width="1.8" />
-            <path d="M3 34.5H55V38H3Z" fill="#cfa66c" />
-            <path d="M3 34.5H55" stroke="#845a33" stroke-width=".8" />
-            <path d="M5 27V37.5M29 27V37.5M53 27V37.5" stroke="#6b4a2e" stroke-width="2.4" />
+            {{-- a white cottage: open sides in shade, white-painted rail, posts and floor --}}
+            <path d="M4 25H54V35H4Z" fill="#4a331b" opacity=".55" />
+            <path d="M3 34H55V38H3Z" fill="#f6f2ea" />
+            <path d="M3 37.6H55" stroke="#cdc3b2" stroke-width=".8" />
+            <path d="M5 31H53" stroke="#fbf9f4" stroke-width="1.6" />
+            <path d="M5 31H53" stroke="#cdc3b2" stroke-width=".5" transform="translate(0 1)" />
+            <path d="M5 26.5V37.5M29 26.5V37.5M53 26.5V37.5" stroke="#fbf9f4" stroke-width="2.6" />
+            <path d="M6.3 27V37.5M30.3 27V37.5M54.3 27V37.5" stroke="#cdc3b2" stroke-width=".6" />
             {{-- hip roof of nipa --}}
             <path d="M0 2H58L42 12H16Z" fill="#dfc796" />
             <path d="M0 2L16 12L0 28Z" fill="#ead6aa" />
             <path d="M58 2V28L42 12Z" fill="#a9793f" />
             <path d="M16 12H42L58 28H0Z" fill="#cc9e5e" />
             <path d="M0 2H58V28H0Z" fill="url(#bm-thatch)" />
-            <path d="{{ $fringe(0, 58, 28, 20) }}" fill="#a9793f" />
             <path d="M0 2L16 12M58 2L42 12M0 28L16 12M58 28L42 12" stroke="#845a33" stroke-width=".6" opacity=".55" />
             <path d="M16 12H42" stroke="#6b4a2e" stroke-width="2" stroke-linecap="round" />
+            {{-- white fascia board along the front eave --}}
+            <path d="M-1 26.5H59V30.5H-1Z" fill="#fbf9f4" />
+            <path d="M-1 30.5H59" stroke="#cdc3b2" stroke-width=".7" />
         @endif
         @break
 
@@ -48,8 +52,8 @@
         @if ($part === 'shadow')
             <path d="M44 5L82 41H74V106H14V41H6Z" fill="{{ $shade }}" opacity=".2" />
         @endif
-        @if (in_array($part, ['all', 'upper'], true))
-            {{-- upper storey: woven sawali walls, two windows under propped-open shutters --}}
+        @if ($part !== 'shadow')
+            {{-- one house, two storeys. Upper storey: woven sawali walls, two windows under propped-open shutters --}}
             <path d="M5 33H65V60H5Z" fill="#ecd8ad" />
             <path d="M5 33H65V60H5Z" fill="url(#bm-sawali)" />
             <path d="M50 33H65V60H50Z" fill="#4a331b" opacity=".12" />
@@ -63,8 +67,6 @@
             <path d="M35 0L73 35H-3Z" fill="url(#bm-thatch)" />
             <path d="{{ $fringe(-3, 73, 35, 24) }}" fill="#a9793f" />
             <path d="M35 0V35" stroke="#845a33" stroke-width=".7" opacity=".5" />
-        @endif
-        @if (in_array($part, ['all', 'ground'], true))
             {{-- ground floor: bamboo slats between corner posts, a door, two small windows, a step --}}
             <path d="M7 63.5H63V100H7Z" fill="#dec496" />
             <path d="M7 63.5H63V100H7Z" fill="url(#bm-slats)" />

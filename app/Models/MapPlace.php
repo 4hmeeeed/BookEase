@@ -7,8 +7,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A building or landmark on the beach map, placed by the owner. x and y are
- * its centre on an 820 × 460 board with the sea along the top. Buildings hold
- * units (a two-storey bahay kubo holds one per floor); landmarks hold none.
+ * its centre on an 820 × 460 board with the sea along the top. Each building
+ * holds one unit (a two-storey bahay kubo is booked whole, both floors
+ * together); landmarks hold none.
  */
 class MapPlace extends Model
 {
@@ -24,7 +25,7 @@ class MapPlace extends Model
     /** kind => [name, floors, width, height] */
     public const KINDS = [
         'cottage' => ['Cottage', [1], 58, 38],
-        'kubo' => ['Bahay kubo', [1, 2], 70, 100],
+        'kubo' => ['Bahay kubo', [1], 70, 100], // two storeys, booked as one house
         'hall' => ['Function hall', [1], 250, 92],
         'landmark' => ['Landmark', [], 72, 52],
     ];
@@ -36,7 +37,7 @@ class MapPlace extends Model
      */
     public const LABEL_ROOM = [
         'cottage' => [6, 6, 150, 6],
-        'kubo' => [32, 6, 32, 66],
+        'kubo' => [32, 6, 32, 36],
         'hall' => [6, 6, 6, 6],
         'landmark' => [50, 6, 50, 26],
     ];

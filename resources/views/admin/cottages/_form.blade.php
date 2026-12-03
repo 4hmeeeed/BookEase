@@ -59,6 +59,32 @@
             <x-input-error :messages="$errors->get('description')" class="mt-2" />
         </div>
 
+        @php
+            $usualAmenities = config('bookease.amenities');
+            $amenities = old('amenities', $cottage->amenities ?? []);
+            $otherAmenities = old('other_amenities', implode("\n", array_diff($cottage->amenities ?? [], $usualAmenities)));
+        @endphp
+        <fieldset>
+            <legend class="text-sm font-semibold text-lagoon-900">Amenities</legend>
+            <p class="mt-0.5 text-xs text-gray-500">Tick what this unit has. Guests see the list on its page, and the chatbot answers from it.</p>
+            <div class="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                @foreach ($usualAmenities as $amenity)
+                    <label class="flex cursor-pointer items-center gap-2.5 text-sm text-gray-800">
+                        <input type="checkbox" name="amenities[]" value="{{ $amenity }}" @checked(in_array($amenity, $amenities, true))
+                               class="rounded border-sand-300 text-lagoon-600 focus:ring-lagoon-500">
+                        {{ $amenity }}
+                    </label>
+                @endforeach
+            </div>
+            <x-input-error :messages="$errors->get('amenities')" class="mt-2" />
+
+            <x-input-label for="other_amenities" value="Others, one per line" class="mt-5" />
+            <textarea id="other_amenities" name="other_amenities" rows="3" maxlength="1000" class="field mt-1.5"
+                      placeholder="e.g. Air-conditioning&#10;Private restroom"
+                      @if($errors->has('other_amenities')) aria-invalid="true" @endif>{{ $otherAmenities }}</textarea>
+            <x-input-error :messages="$errors->get('other_amenities')" class="mt-2" />
+        </fieldset>
+
         <label class="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-sand-200 bg-sand-50 p-4">
             <span>
                 <span class="block font-semibold text-lagoon-900">Listed for guests</span>

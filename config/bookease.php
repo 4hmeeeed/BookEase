@@ -40,6 +40,18 @@ return [
         'on_requests' => (bool) env('BOOKEASE_CLEANUP_ON_REQUESTS', false),
     ],
 
+    // The usual amenities, as a checklist in Admin → Cottages (in this order on
+    // each unit's page). The owner can type others for any unit.
+    'amenities' => [
+        'Beachfront',
+        'Sleeping area on the 2nd floor',
+        'Table and benches',
+        'Electric fan',
+        'Electric outlet',
+        'Lights',
+        'Shared restroom and shower',
+    ],
+
     // Unconfirmed requests one guest may have waiting at once. Pending requests
     // hold their dates until staff act, so this stops a single account from
     // blocking the resort. Requests whose dates have passed don't count.

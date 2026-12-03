@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Enums\CottageType;
+use App\Services\CottageService;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,18 @@ class CottageRequest extends FormRequest
             // DECIMAL(10,2): up to 8 whole digits, up to 2 decimals, > 0
             'price_per_night' => ['required', 'regex:/^\d{1,8}(\.\d{1,2})?$/', 'not_regex:/^0+(\.0+)?$/'],
             'description' => ['nullable', 'string', 'max:5000'],
+            // The usual ones ticked from the checklist, plus any others typed one per line.
+            'amenities' => ['nullable', 'array', 'max:30'],
+            'amenities.*' => ['string', 'max:80'],
+            'other_amenities' => ['nullable', 'string', 'max:1000', function (string $attribute, mixed $value, \Closure $fail) {
+                foreach (CottageService::splitAmenities((string) $value) as $amenity) {
+                    if (mb_strlen($amenity) > 80) {
+                        $fail('Keep each amenity under 80 characters, one per line.');
+
+                        return;
+                    }
+                }
+            }],
             'is_active' => ['boolean'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=400,min_height=300'],
             'remove_image' => ['sometimes', 'boolean'],

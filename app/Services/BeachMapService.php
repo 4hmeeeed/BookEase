@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The beach map the owner lays out in Admin → Beach map: every place, and
- * for each floor of a building, which unit is there, its status, and where
- * tapping it goes. A two-storey bahay kubo has a unit per floor.
+ * for each building, which unit is there, its status, and where tapping it
+ * goes. Units are keyed by floor (always 1 now: a two-storey bahay kubo is
+ * booked whole).
  *
  * @phpstan-type Spot array{cottage: ?Cottage, status: ?string, url: ?string, booking: ?Booking}
  * @phpstan-type Entry array{place: MapPlace, units: array<int, Spot>}

@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <x-page-header eyebrow="Owner console" title="Beach map">
-            Lay out the resort as guests will see it. Drag buildings into place, add or remove them, and pin a unit to each one. Each floor of a bahay kubo can hold its own unit.
+            Lay out the resort as guests will see it. Drag buildings into place, add or remove them, and pin a unit to each one. A two-storey bahay kubo is one unit, both floors together.
         </x-page-header>
     </x-slot>
 
@@ -55,15 +55,9 @@
                                     <x-beach-map-art kind="cottage" />
                                 </svg>
                                 <svg x-show="place.kind === 'kubo'" viewBox="0 0 70 100" preserveAspectRatio="none" class="h-full w-full overflow-visible" aria-hidden="true">
-                                    <rect x="-9" y="-6" width="88" height="68" rx="7" x-show="!place.units[2]" class="fill-white/30 stroke-sand-600" stroke-width="1.4" stroke-dasharray="5 4" />
-                                    <rect x="-1" y="64" width="72" height="42" rx="7" x-show="!place.units[1]" class="fill-white/30 stroke-sand-600" stroke-width="1.4" stroke-dasharray="5 4" />
+                                    <rect x="-9" y="-6" width="88" height="112" rx="7" x-show="!place.units[1]" class="fill-white/30 stroke-sand-600" stroke-width="1.4" stroke-dasharray="5 4" />
                                     <x-beach-map-art kind="kubo" part="shadow" />
                                     <x-beach-map-art kind="kubo" />
-                                    {{-- which floor is which, for pinning units --}}
-                                    <g class="font-sans font-semibold" font-size="9" stroke="#f7efdf" stroke-width="3" stroke-linejoin="round" paint-order="stroke">
-                                        <text x="35" y="57.5" text-anchor="middle" class="fill-lagoon-950">2F</text>
-                                        <text x="35" y="70.5" text-anchor="middle" class="fill-lagoon-950">1F</text>
-                                    </g>
                                 </svg>
                                 <svg x-show="place.kind === 'hall'" viewBox="0 0 250 92" preserveAspectRatio="none" class="h-full w-full overflow-visible" aria-hidden="true">
                                     <rect x="-6" y="-6" width="262" height="104" rx="7" x-show="!place.units[1]" class="fill-white/30 stroke-sand-600" stroke-width="1.4" stroke-dasharray="5 4" />
@@ -114,7 +108,7 @@
                     <div class="mt-3 grid grid-cols-2 gap-2">
                         @foreach ($kinds as $kind => $info)
                             <button type="button" class="btn-light justify-center text-sm" @click="add(@js($kind))" :disabled="places.length >= board.maxPlaces">
-                                {{ $kind === 'kubo' ? 'Bahay kubo (2F)' : $info['name'] }}
+                                {{ $kind === 'kubo' ? 'Bahay kubo (2 floors)' : $info['name'] }}
                             </button>
                         @endforeach
                     </div>

@@ -2,7 +2,8 @@
     Labnasan's beach as the owner laid it out (Admin → Beach map), painted like
     a resort's own map: the sea along the top, palms on the sand, and every
     building where the owner placed it, seen from the front and a little above.
-    A two-storey bahay kubo shows each floor as its own unit. $places comes
+    Each building is one unit (a two-storey bahay kubo is booked whole); tap it
+    to open it, and it lights up under the pointer. $places comes
     from App\Services\BeachMapService. The beach is x-beach-map-ground and the
     buildings x-beach-map-art, both shared with the owner's editor.
 
@@ -33,8 +34,8 @@
 
     $noUnit = ['cottage' => null, 'status' => null, 'url' => null, 'booking' => null];
 
-    /** One floor's spot: its plot, whether it fades, its caption, and its label for screen readers. */
-    $look = function (array $spot, ?string $floorName) use ($mode, $statuses) {
+    /** One unit's spot: its plot, whether it fades, its caption, and its label for screen readers. */
+    $look = function (array $spot) use ($mode, $statuses) {
         $cottage = $spot['cottage'];
         if (! $cottage) {
             return ['plot' => null, 'faded' => false, 'caption' => null, 'label' => null];
@@ -43,30 +44,29 @@
         if ($mode === 'guest' && $caption === null) {
             $caption = \App\Support\Money::format($cottage->price_per_night).'/night';
         }
-        $label = $cottage->name.($floorName ? ', '.$floorName : '').($caption ? ', '.$caption : '')
+        $label = $cottage->name.($caption ? ', '.$caption : '')
             .($spot['booking'] ? ' ('.$spot['booking']->user->name.', '.$spot['booking']->reference_code.')' : '')
             .($mode === 'guest' ? '. Open this unit' : ($spot['url'] ? '. Open the booking' : ''));
 
         return ['plot' => $fill ? [$fill, $stroke] : null, 'faded' => $spot['status'] === 'booked', 'caption' => $caption, 'label' => $label];
     };
 
-    // Each place, back to front. A floor's area is [x, y, width, height] in the
-    // building's own box: its plot and its keyboard-focus ring.
+    // Each place, back to front. A unit's area is [x, y, width, height] in the
+    // building's own box: its status plot, hover light and keyboard-focus ring.
     $drawn = collect($places)
         ->sortBy(fn (array $entry) => $entry['place']->y + $entry['place']->size()[1] / 2)
         ->map(function (array $entry) use ($look, $noUnit) {
             $place = $entry['place'];
             [$w, $h] = $place->size();
             $areas = match ($place->kind) {
-                'kubo' => [2 => [-10, -7, 90, 70], 1 => [-2, 63, 74, 44]],
+                'kubo' => [1 => [-10, -7, 90, 114]],
                 'landmark' => [],
                 default => [1 => [-6, -3, $w + 12, $h + 5]], // the cottage row stands 44 apart: plots mustn't overlap
             };
             $floors = [];
             foreach ($areas as $floor => $area) {
                 $spot = $entry['units'][$floor] ?? $noUnit;
-                $floors[$floor] = ['spot' => $spot, 'area' => $area]
-                    + $look($spot, $place->kind === 'kubo' ? \App\Models\MapPlace::floorName($floor) : null);
+                $floors[$floor] = ['spot' => $spot, 'area' => $area] + $look($spot);
             }
 
             return [
@@ -116,7 +116,6 @@
             @endif
             @foreach ($d['floors'] as $floor => $f)
                 @php
-                    $part = $place->kind === 'kubo' ? ($floor === 2 ? 'upper' : 'ground') : 'all';
                     $link = $f['spot']['cottage'] && $f['spot']['url'];
                     [$ax, $ay, $aw, $ah] = $f['area'];
                 @endphp
@@ -128,8 +127,13 @@
                 @endif
                     @if ($f['label'])<title>{{ $f['label'] }}</title>@endif
                     <g transform="translate({{ $d['x'] }} {{ $d['y'] }})">
+                        @if ($link)
+                            {{-- lights up under the pointer, so it's plain the unit can be opened --}}
+                            <rect x="{{ $ax }}" y="{{ $ay }}" width="{{ $aw }}" height="{{ $ah }}" rx="8" stroke-width="1.5"
+                                  class="fill-white/55 stroke-lagoon-600 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+                        @endif
                         <g @if ($f['faded']) opacity=".45" @endif>
-                            <x-beach-map-art :kind="$place->kind" :part="$part" />
+                            <x-beach-map-art :kind="$place->kind" />
                         </g>
                         @if ($link)
                             @if ($place->kind === 'cottage')
@@ -161,22 +165,19 @@
                         @break
 
                     @case('kubo')
-                        {{-- under the kubo, upper floor first, as the building reads --}}
-                        @php $lineY = $d['y'] + $d['h'] + 18; @endphp
-                        @if (collect($d['floors'])->every(fn (array $f) => ! $f['spot']['cottage']))
+                        {{-- name and rate under the kubo --}}
+                        @php
+                            $f = $d['floors'][1];
+                            $lineY = $d['y'] + $d['h'] + 18;
+                        @endphp
+                        @if ($f['spot']['cottage'])
+                            <text x="{{ $place->x }}" y="{{ $lineY }}" text-anchor="middle" font-size="12.5" class="fill-lagoon-950 font-serif font-semibold">{{ \Illuminate\Support\Str::limit($f['spot']['cottage']->name, 19) }}</text>
+                            @if ($f['caption'])
+                                <text x="{{ $place->x }}" y="{{ $lineY + 13 }}" text-anchor="middle" font-size="10.5" @class($unitCaption($f))>{{ $f['caption'] }}</text>
+                            @endif
+                        @else
                             <text x="{{ $place->x }}" y="{{ $lineY }}" text-anchor="middle" font-size="12.5" class="fill-sand-700 font-serif italic">{{ $place->kindName() }}</text>
                         @endif
-                        @foreach ([2, 1] as $floor)
-                            @php $f = $d['floors'][$floor]; @endphp
-                            @continue(! $f['spot']['cottage'])
-                            {{-- Floor and rate on their own lines: together they ran wider than the gap to the next kubo. --}}
-                            <text x="{{ $place->x }}" y="{{ $lineY }}" text-anchor="middle" font-size="12" class="fill-lagoon-950 font-serif font-semibold">{{ \Illuminate\Support\Str::limit($f['spot']['cottage']->name, 19) }}</text>
-                            <text x="{{ $place->x }}" y="{{ $lineY + 12 }}" text-anchor="middle" font-size="9.5" class="fill-gray-600 font-sans">{{ ucfirst(\App\Models\MapPlace::floorName($floor)) }}</text>
-                            @if ($f['caption'])
-                                <text x="{{ $place->x }}" y="{{ $lineY + 23 }}" text-anchor="middle" font-size="9.5" @class($unitCaption($f))>{{ $f['caption'] }}</text>
-                            @endif
-                            @php $lineY += $f['caption'] ? 39 : 28; @endphp
-                        @endforeach
                         @break
 
                     @default
