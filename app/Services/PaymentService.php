@@ -185,6 +185,8 @@ class PaymentService
 
             if ($event->amountCentavos !== Money::toCentavos($payment->amount) || strtoupper((string) $event->currency) !== 'PHP') {
                 // Never credit an amount we didn't ask for; leave for staff review.
+                // A replay of the same event is logged again but alerts no one twice.
+                $replay = $payment->provider_payload === $event->rawBody;
                 $payment->forceFill(['provider_payload' => $event->rawBody])->save();
                 Log::warning('Payment webhook amount mismatch', [
                     'payment' => $payment->reference_no,
@@ -193,7 +195,7 @@ class PaymentService
                     'currency' => $event->currency,
                 ]);
 
-                return ['mismatch', $payment];
+                return [$replay ? 'mismatch-replay' : 'mismatch', $payment];
             }
 
             // Paid is authoritative even if the guest abandoned/restarted (money moved).
@@ -210,6 +212,10 @@ class PaymentService
         });
 
         [$outcome, $payment] = $result;
+
+        if ($outcome === 'mismatch-replay') {
+            return 'mismatch';
+        }
 
         if ($outcome === 'paid') {
             $this->notifyGuest($payment);

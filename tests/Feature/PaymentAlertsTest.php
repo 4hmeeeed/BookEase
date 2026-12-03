@@ -106,6 +106,17 @@ class PaymentAlertsTest extends TestCase
         Notification::assertNotSentTo([$this->staff, $this->owner], OnlinePaymentReceived::class);
     }
 
+    public function test_a_replayed_wrong_amount_webhook_alerts_only_once(): void
+    {
+        $webhook = $this->gateway()->makeWebhook($this->startCheckout(), amountCentavos: 100);
+
+        $this->sendWebhook($webhook)->assertJson(['outcome' => 'mismatch']);
+        $this->sendWebhook($webhook)->assertJson(['outcome' => 'mismatch']);
+
+        Notification::assertSentToTimes($this->staff, PaymentNeedsReview::class, 1);
+        Notification::assertSentToTimes($this->owner, PaymentNeedsReview::class, 1);
+    }
+
     public function test_a_failed_online_payment_sends_no_alert(): void
     {
         $payment = $this->startCheckout();

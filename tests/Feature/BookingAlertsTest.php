@@ -101,6 +101,28 @@ class BookingAlertsTest extends TestCase
         $this->assertSame(1, Booking::count());
     }
 
+    public function test_a_failed_recipient_lookup_never_blocks_a_booking_or_a_cancellation(): void
+    {
+        // Every User load fails once the booking row is saved: the desk lookup and the
+        // booking's user relation both run inside the notifier, which must swallow it.
+        $down = false;
+        Booking::created(function () use (&$down) {
+            $down = true;
+        });
+        User::retrieved(function () use (&$down) {
+            if ($down) {
+                throw new RuntimeException('Database went away.');
+            }
+        });
+
+        $this->book()->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame(1, Booking::count());
+
+        app(\App\Services\ConsoleNotifier::class)->guestCancelled(Booking::sole());
+        app(\App\Services\ConsoleNotifier::class)->chatbotMissed();
+        $this->addToAssertionCount(1);
+    }
+
     private function confirmedStay(): Booking
     {
         return Booking::factory()->for($this->guest)->for($this->cottage)

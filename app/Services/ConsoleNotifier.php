@@ -14,6 +14,7 @@ use App\Notifications\Console\NewBookingRequest;
 use App\Notifications\Console\OnlinePaymentReceived;
 use App\Notifications\Console\PaymentNeedsReview;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
@@ -29,28 +30,42 @@ class ConsoleNotifier
 {
     public function bookingRequested(Booking $booking): void
     {
-        $this->send($this->desk(), new NewBookingRequest($booking));
+        $this->guard('booking-request', fn () => $this->send($this->desk(), new NewBookingRequest($booking->loadMissing(['user', 'cottage']))));
     }
 
     public function paymentReceived(Payment $payment): void
     {
-        $this->send($this->desk(), new OnlinePaymentReceived($payment));
+        $this->guard('payment-received', fn () => $this->send($this->desk(), new OnlinePaymentReceived($payment)));
     }
 
     public function paymentNeedsReview(Payment $payment): void
     {
-        $this->send($this->desk(), new PaymentNeedsReview($payment));
+        $this->guard('payment-review', fn () => $this->send($this->desk(), new PaymentNeedsReview($payment)));
     }
 
     /** Cash and refunds are entered by the desk itself, so only the owners hear about them. */
     public function moneyRecorded(Payment $payment, User $actor): void
     {
-        $this->send($this->owners($actor), new MoneyRecordedByStaff($payment));
+        $this->guard('money-recorded', fn () => $this->send($this->owners($actor), new MoneyRecordedByStaff($payment)));
     }
 
     public function guestCancelled(Booking $booking): void
     {
-        $this->send($this->desk(), new GuestCancelledBooking($booking));
+        $this->guard('guest-cancelled', fn () => $this->send($this->desk(), new GuestCancelledBooking($booking->loadMissing(['user', 'cottage']))));
+    }
+
+    /**
+     * Everything an alert needs (recipients, related records, the alert itself)
+     * is fetched in here, so a database error is logged instead of turning a
+     * committed booking or payment into an error page.
+     */
+    private function guard(string $kind, callable $work): void
+    {
+        try {
+            $work();
+        } catch (Throwable $e) {
+            Log::error('Could not create a console notification', ['kind' => $kind, 'error' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -62,22 +77,31 @@ class ConsoleNotifier
     {
         try {
             foreach ($this->owners() as $owner) {
-                $today = $owner->unreadNotifications()
-                    ->where('type', ChatbotUnanswered::class)
-                    ->where('created_at', '>=', today())
-                    ->first();
+                // Locked while it is read and bumped, so two misses at the same
+                // moment both count.
+                $bumped = DB::transaction(function () use ($owner) {
+                    $today = $owner->unreadNotifications()
+                        ->where('type', ChatbotUnanswered::class)
+                        ->where('created_at', '>=', today())
+                        ->lockForUpdate()
+                        ->first();
 
-                if ($today === null) {
+                    if ($today === null) {
+                        return false;
+                    }
+
+                    $misses = 1 + (int) ($today->data['count'] ?? 0);
+                    $today->forceFill([
+                        'data' => (new ChatbotUnanswered($misses))->toArray($owner),
+                        'created_at' => now(),
+                    ])->save();
+
+                    return true;
+                });
+
+                if (! $bumped) {
                     $this->send(new Collection([$owner]), new ChatbotUnanswered(1));
-
-                    continue;
                 }
-
-                $misses = 1 + (int) ($today->data['count'] ?? 0);
-                $today->forceFill([
-                    'data' => (new ChatbotUnanswered($misses))->toArray($owner),
-                    'created_at' => now(),
-                ])->save();
             }
         } catch (Throwable $e) {
             Log::error('Could not update the chatbot console alert', ['error' => $e->getMessage()]);
