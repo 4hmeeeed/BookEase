@@ -65,6 +65,33 @@ class OwnerOverviewTest extends TestCase
             ->assertSee($owing->reference_code);
     }
 
+    public function test_a_brand_new_request_reads_under_an_hour(): void
+    {
+        Booking::factory()->create(['created_at' => now()->subMinutes(20)]);
+
+        $this->overview()
+            ->assertSee('1 request waiting for approval (oldest under 1h)')
+            ->assertDontSee('oldest 0h');
+    }
+
+    public function test_balances_due_link_to_the_tab_that_lists_those_guests(): void
+    {
+        $owing = Booking::factory()->stay('2026-11-12', '2026-11-14')->status(BookingStatus::Confirmed)
+            ->create(['total_price' => '3000.00']);
+        $upcoming = e(route('staff.bookings.index', ['tab' => 'upcoming']));
+        $arrivals = e(route('staff.bookings.index', ['tab' => 'arrivals']));
+
+        $this->overview()->assertSee($upcoming, false);
+
+        $owing->update(['check_in' => '2026-11-10']); // arriving today: on the Arrivals tab
+        $this->overview()->assertSee($arrivals, false);
+    }
+
+    public function test_the_header_describes_what_the_page_shows(): void
+    {
+        $this->overview()->assertDontSee('quick links');
+    }
+
     public function test_no_shows_are_listed(): void
     {
         $noShow = Booking::factory()->stay('2026-11-07', '2026-11-09')->status(BookingStatus::Confirmed)->create();

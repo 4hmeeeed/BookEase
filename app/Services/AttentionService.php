@@ -50,7 +50,11 @@ class AttentionService
         }
 
         $hours = (int) CarbonImmutable::parse($pending->min('created_at'))->diffInHours(now(), true);
-        $age = $hours < 48 ? "{$hours}h" : intdiv($hours, 24).' days';
+        $age = match (true) {
+            $hours < 1 => 'under 1h',
+            $hours < 48 => "{$hours}h",
+            default => intdiv($hours, 24).' days',
+        };
 
         return new AttentionItem(
             key: 'pending',
@@ -84,7 +88,8 @@ class AttentionService
             tone: 'money',
             text: $count.' '.Str::plural('guest', $count).' arriving in the next '.self::SOON_DAYS.' days still '
                 .($count === 1 ? 'owes' : 'owe').' '.Money::format($total),
-            url: route('staff.bookings.index', ['tab' => 'upcoming']),
+            // Today's arrivals sit on the Arrivals tab; Upcoming starts tomorrow.
+            url: route('staff.bookings.index', ['tab' => $owing->first()->check_in->isSameDay($today) ? 'arrivals' : 'upcoming']),
             bookings: $owing->take(3)->all(),
         );
     }
