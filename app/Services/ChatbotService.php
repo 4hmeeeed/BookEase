@@ -88,6 +88,10 @@ class ChatbotService
                 );
 
                 [$answer, $fallback, $reason] = $this->screen($answer, $canary, $context, [...$history, ['role' => 'user', 'text' => $question]], $sessionId);
+
+                // A backup model answered: keep the tries before it, to explain a slow answer.
+                $tries = $this->model->lastAttempts();
+                $reason ??= count($tries) > 1 ? implode('; ', $tries) : null;
             }
         } catch (LanguageModelRefused $e) {
             Log::info('Chatbot answer blocked by the model\'s safety filter.', ['reason' => $e->getMessage()]);
@@ -205,6 +209,8 @@ class ChatbotService
         }
 
         $freeDays = 14;
+        // Last night an online booking can use: a stay checking in on the last day, at full length.
+        $lastNight = $lastCheckIn->addDays(max(1, (int) config('bookease.max_nights')) - 1);
         $bookedByUnit = [];
 
         foreach ($cottages as $i => $cottage) {
@@ -244,7 +250,12 @@ class ChatbotService
             for ($n = 0; $n < $freeDays; $n++) {
                 $night = $today->addDays($n);
                 $free = array_filter($names, fn (string $name) => ! isset($bookedByUnit[$name][$night->toDateString()]));
-                $lines[] = '- Night of '.$this->day($night).': '.($free ? implode(', ', array_map(fn ($name) => $this->oneLine($name), $free)) : 'none free');
+                $note = match (true) {
+                    $night->lt($firstCheckIn) => ' (too soon to book online)',
+                    $night->gt($lastNight) => ' (too far ahead to book online yet)',
+                    default => '',
+                };
+                $lines[] = '- Night of '.$this->day($night).$note.': '.($free ? implode(', ', array_map(fn ($name) => $this->oneLine($name), $free)) : 'none free');
             }
         }
 
@@ -256,7 +267,7 @@ class ChatbotService
             '',
             'HOW AVAILABILITY WORKS:',
             '- For the next '.$freeDays.' nights, answer from FREE UNITS BY NIGHT directly; for later dates use each unit\'s booked nights.',
-            '- A guest can only book check-in dates in the range under DATES; say so if they ask about earlier or later dates.',
+            '- A night marked "too soon" or "too far ahead" cannot be booked on the website, even when units are free that night: say so plainly and give the check-in dates that can be booked (under DATES).',
             "- Booked nights above cover {$this->day($today)} through {$this->day($lastListed)}. For dates after that, say you can't see them and suggest the calendar on the cottage's page.",
             '- A stay from a check-in date to a check-out date uses every night from the check-in date up to the night before check-out. It is possible only if none of those nights is booked.',
             '- The check-out date itself does not need to be free: a guest may arrive on the same day another guest leaves.',

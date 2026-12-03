@@ -38,7 +38,7 @@
                     <div class="mt-5 rounded-lg border border-coral-200 bg-coral-50 p-4">
                         <p class="text-xs font-semibold uppercase tracking-wider text-coral-800">Why it failed{{ $inquiry->failureTag() ? ': '.$inquiry->failureTag() : '' }}</p>
                         <ul class="mt-1.5 space-y-0.5 font-mono text-xs text-coral-900">
-                            @foreach (explode('; ', $inquiry->failure_reason) as $attempt)
+                            @foreach ($inquiry->attempts() as $attempt)
                                 <li class="break-words">{{ $attempt }}</li>
                             @endforeach
                         </ul>
@@ -54,6 +54,17 @@
                                 @default The assistant’s safety checks held this answer back.
                             @endswitch
                         </p>
+                    </div>
+                @endif
+                @if (! $inquiry->was_fallback && $inquiry->failure_reason)
+                    <div class="mt-5 rounded-lg border border-sand-300 bg-sand-50 p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Tries before this answer</p>
+                        <ul class="mt-1.5 space-y-0.5 font-mono text-xs text-gray-700">
+                            @foreach ($inquiry->attempts() as $attempt)
+                                <li class="break-words">{{ $attempt }}</li>
+                            @endforeach
+                        </ul>
+                        <p class="mt-2 text-xs text-gray-600">The first model didn’t answer, so a backup model did. Use “Check now” on the log page to see which models Google is answering right now.</p>
                     </div>
                 @endif
                 @if ($inquiry->answered_by || $inquiry->response_ms)

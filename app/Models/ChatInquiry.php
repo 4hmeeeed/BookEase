@@ -33,6 +33,17 @@ class ChatInquiry extends Model
     }
 
     /**
+     * failure_reason holds why the answer fell back or, for an answer that
+     * needed a backup model, the tries before it ("model: outcome (s)").
+     *
+     * @return list<string>
+     */
+    public function attempts(): array
+    {
+        return $this->failure_reason ? explode('; ', $this->failure_reason) : [];
+    }
+
+    /**
      * A short label for why the answer fell back, from failure_reason:
      * what the owner needs to know at a glance in the log.
      */

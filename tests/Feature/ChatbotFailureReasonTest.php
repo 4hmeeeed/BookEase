@@ -94,8 +94,24 @@ class ChatbotFailureReasonTest extends TestCase
 
         $log = ChatInquiry::sole();
         $this->assertSame('gemini-test-lite', $log->answered_by);
-        $this->assertNull($log->failure_reason);
+        $this->assertStringContainsString('gemini-test-flash: HTTP 503 UNAVAILABLE', $log->failure_reason, 'the tries before a backup answered are kept');
+        $this->assertStringContainsString('gemini-test-lite: answered', $log->failure_reason);
+        $this->assertNull($log->failureTag(), 'an answered question is not tagged as a failure');
         $this->assertSame(1, $this->calls(self::PRIMARY), 'an overloaded model hands over at once while another model is left');
+
+        $this->actingAs(User::factory()->admin()->create())->get('/admin/inquiries/'.$log->id)->assertOk()
+            ->assertSee('Tries before this answer')
+            ->assertDontSee('Why it failed');
+    }
+
+    public function test_an_answer_on_the_first_try_keeps_no_trail(): void
+    {
+        Http::fake([self::PRIMARY => Http::response(self::answer('Check-in is at 10:00 AM.'))]);
+
+        $this->ask('What time is check-in?')->assertJson(['fallback' => false]);
+
+        $this->assertNull(ChatInquiry::sole()->failure_reason);
+        $this->assertSame('gemini-test-flash', ChatInquiry::sole()->answered_by);
     }
 
     public function test_the_last_model_left_gets_one_retry_when_overloaded(): void
@@ -210,6 +226,8 @@ class ChatbotFailureReasonTest extends TestCase
 
     public function test_context_lists_free_units_night_by_night_and_names_the_weekends(): void
     {
+        // The owner's live rules: check-in 3 to 5 days ahead, at most 2 nights.
+        config(['bookease.min_advance_days' => 3, 'bookease.booking_window_days' => 5, 'bookease.max_nights' => 2]);
         $kubo = Cottage::factory()->create(['name' => 'Kubo Uno']);
         Booking::factory()->for($kubo)->stay('2026-11-06', '2026-11-08')->status(BookingStatus::Confirmed)->create();
 
@@ -218,10 +236,12 @@ class ChatbotFailureReasonTest extends TestCase
         $this->assertStringContainsString('This weekend: Sat, Nov 7, 2026 and Sun, Nov 8, 2026 (a weekend stay uses the nights of Fri, Nov 6, 2026 and Sat, Nov 7, 2026)', $context);
         $this->assertStringContainsString('Next weekend: Sat, Nov 14, 2026 and Sun, Nov 15, 2026', $context);
         $this->assertStringContainsString('FREE UNITS BY NIGHT', $context);
-        $this->assertStringContainsString('- Night of Thu, Nov 5, 2026: Kubo Uno, Seaside Cottage', $context);
-        $this->assertStringContainsString('- Night of Fri, Nov 6, 2026: Seaside Cottage', $context);
-        $this->assertStringContainsString('- Night of Sat, Nov 7, 2026: Seaside Cottage', $context);
-        $this->assertStringContainsString('- Night of Tue, Nov 17, 2026:', $context);
+        $this->assertStringContainsString('- Night of Thu, Nov 5, 2026 (too soon to book online): Kubo Uno, Seaside Cottage', $context);
+        $this->assertStringContainsString('- Night of Fri, Nov 6, 2026 (too soon to book online): Seaside Cottage', $context);
+        $this->assertStringContainsString('- Night of Sat, Nov 7, 2026: Seaside Cottage', $context, 'the first check-in that can be booked');
+        $this->assertStringContainsString('- Night of Tue, Nov 10, 2026: Kubo Uno, Seaside Cottage', $context, 'second night of a stay checking in on the last day');
+        $this->assertStringContainsString('- Night of Wed, Nov 11, 2026 (too far ahead to book online yet): Kubo Uno, Seaside Cottage', $context);
+        $this->assertStringContainsString('- Night of Tue, Nov 17, 2026 (too far ahead to book online yet):', $context);
         $this->assertStringNotContainsString('- Night of Wed, Nov 18, 2026:', $context, 'fourteen nights from today');
     }
 
