@@ -53,11 +53,21 @@ class CottageController extends Controller
             ? $cottages->mapWithKeys(fn (Cottage $c) => [$c->id => $this->availability->quote($c, $stay[0], $stay[1])])
             : collect();
 
+        $listedTypes = Cottage::query()->active()->distinct()->pluck('type')
+            ->map(fn ($t) => $t instanceof CottageType ? $t->value : (string) $t)->all();
+        $nightlyTypes = array_values(array_filter($listedTypes, fn (string $t) => CottageType::from($t)->bookedByTheNight()));
+
         return view('cottages.index', [
             'cottages' => $cottages,
             'guests' => $guests,
             'type' => $type,
-            'types' => CottageType::options(),
+            // Only the kinds of unit the resort actually lists (owner: white cottages,
+            // bahay kubo and the function hall), not every type the code knows.
+            'types' => collect(CottageType::options())->only($nightlyTypes)->all(),
+            'heading' => ucfirst(collect(CottageType::cases())
+                ->filter(fn (CottageType $t) => in_array($t->value, $listedTypes, true))
+                ->map->pluralLabel()
+                ->join(', ', ' & ') ?: 'Cottages'),
             'checkIn' => $stay[0] ?? null,
             'checkOut' => $stay[1] ?? null,
             'rawCheckIn' => $request->query('check_in'),

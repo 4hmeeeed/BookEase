@@ -20,6 +20,16 @@ enum CottageType: string
         };
     }
 
+    /** For headings: "Cottages", "bahay kubo", "function hall". */
+    public function pluralLabel(): string
+    {
+        return match ($this) {
+            self::BahayKubo => 'bahay kubo',
+            self::FunctionHall => 'function hall',
+            default => $this->value.'s',
+        };
+    }
+
     /**
      * Everything is booked online by the night except the function hall,
      * which the resort rents by the hour: guests reserve it by contacting

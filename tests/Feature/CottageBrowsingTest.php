@@ -47,6 +47,22 @@ class CottageBrowsingTest extends TestCase
             ->assertDontSee('Garden Room');
     }
 
+    public function test_only_the_resorts_real_types_are_offered_and_named(): void
+    {
+        Cottage::factory()->create(['name' => 'White Cottage 1', 'type' => CottageType::Cottage]);
+        Cottage::factory()->create(['name' => 'Bahay Kubo 1', 'type' => CottageType::BahayKubo]);
+        Cottage::factory()->create(['name' => 'Function Hall', 'type' => CottageType::FunctionHall]);
+        Cottage::factory()->delisted()->create(['name' => 'Old Villa', 'type' => CottageType::Villa]);
+
+        $this->get('/cottages')->assertOk()
+            ->assertSee('Cottages, bahay kubo &amp; function hall', false)
+            ->assertDontSee('rooms &amp; villas', false)
+            ->assertViewHas('types', [
+                CottageType::Cottage->value => 'Cottage',
+                CottageType::BahayKubo->value => 'Bahay kubo',
+            ]);
+    }
+
     public function test_junk_filters_are_ignored_not_errors(): void
     {
         Cottage::factory()->create(['name' => 'Any Unit']);
