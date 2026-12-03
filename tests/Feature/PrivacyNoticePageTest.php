@@ -27,7 +27,7 @@ class PrivacyNoticePageTest extends TestCase
         $this->get('/privacy')->assertOk()
             ->assertDontSee('Draft notice')
             ->assertDontSee('Owner to supply')
-            ->assertSee('Last updated: November 22, 2026')
+            ->assertSee('Last updated: December 4, 2026')
             ->assertSee('data protection officer');
     }
 
@@ -38,6 +38,22 @@ class PrivacyNoticePageTest extends TestCase
 
         config(['bookease.payments.online' => true]);
         $this->get('/privacy')->assertOk()->assertSee('GCash or Maya login details')->assertDontSee('You pay at the front desk');
+    }
+
+    public function test_it_names_only_the_configured_wallet_and_ai_service(): void
+    {
+        config([
+            'bookease.payments.online' => false,
+            'bookease.payments.wallets.gcash' => ['name' => 'Labnasan Resort', 'number' => '0917 123 4567'],
+            'bookease.payments.wallets.maya' => ['name' => null, 'number' => null],
+            'bookease.chatbot.providers' => ['groq'],
+        ]);
+
+        $this->get('/privacy')->assertOk()
+            ->assertSee('or send GCash to the resort’s own wallet')
+            ->assertSee('Groq, which receives the text of your questions')
+            ->assertDontSee('Maya')
+            ->assertDontSee('Gemini');
     }
 
     public function test_every_public_page_links_to_it(): void

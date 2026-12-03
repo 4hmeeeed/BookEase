@@ -177,6 +177,34 @@ class ChatbotTest extends TestCase
         $this->assertStringContainsString('Guests may pay a 30% down payment or the full amount first, then settle the remaining balance the same way or at the front desk.', $context);
     }
 
+    public function test_context_names_only_the_wallets_that_have_a_number(): void
+    {
+        config([
+            'bookease.payments.online' => false,
+            'bookease.payments.wallets.gcash' => ['name' => 'Labnasan Resort', 'number' => '0917 123 4567'],
+            'bookease.payments.wallets.maya' => ['name' => null, 'number' => null],
+        ]);
+
+        $context = app(ChatbotService::class)->buildContext();
+
+        $this->assertStringContainsString("or send GCash to the resort's own wallet", $context);
+        $this->assertStringNotContainsString('Maya', $context);
+    }
+
+    public function test_context_lists_only_the_configured_front_desk_methods(): void
+    {
+        config(['bookease.payments.online' => false, 'bookease.payments.front_desk' => ['Cash', 'GCash']]);
+
+        $context = app(ChatbotService::class)->buildContext();
+
+        $this->assertStringContainsString('At the front desk the resort accepts: Cash, GCash. No other payment methods are accepted.', $context);
+        $this->assertStringNotContainsString('card', strtolower(substr($context, strpos($context, 'RESORT POLICIES'))));
+
+        $this->geminiReplies('ok');
+        $this->ask('How do I pay?');
+        $this->assertStringContainsString('never mention cards', $this->sentSystem());
+    }
+
     public function test_context_explains_the_down_payment_when_only_the_front_desk_takes_payments(): void
     {
         config([

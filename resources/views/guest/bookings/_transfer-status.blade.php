@@ -3,7 +3,7 @@
 
 @if ($proofs->isNotEmpty())
     <section class="card p-6" aria-labelledby="transfers-heading">
-        <h2 id="transfers-heading" class="font-serif text-xl font-semibold text-lagoon-950">Your GCash / Maya receipts</h2>
+        <h2 id="transfers-heading" class="font-serif text-xl font-semibold text-lagoon-950">Your {{ $walletNames }} receipts</h2>
         <ul class="mt-4 divide-y divide-sand-200">
             @foreach ($proofs as $proof)
                 <li class="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">

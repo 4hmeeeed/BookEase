@@ -9,7 +9,7 @@
 <section class="card overflow-hidden" aria-labelledby="transfer-heading"
          x-data="{ kind: @js(old('kind', $firstKind)), wallet: @js(old('method', $firstWallet)), sending: false, fileName: '' }">
     <div class="border-b border-sand-200 bg-gradient-to-r from-lagoon-800 to-lagoon-700 px-6 py-4 text-cream">
-        <h2 id="transfer-heading" class="font-serif text-xl font-semibold">Pay with GCash or Maya</h2>
+        <h2 id="transfer-heading" class="font-serif text-xl font-semibold">Pay with {{ $walletNames }}</h2>
         <p class="text-sm text-lagoon-100">Send the amount to the resort’s wallet, then upload your receipt. The front desk confirms it and emails your e-receipt.</p>
     </div>
 

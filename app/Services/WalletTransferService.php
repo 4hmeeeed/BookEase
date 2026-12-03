@@ -63,6 +63,15 @@ class WalletTransferService
         return $wallets;
     }
 
+    /**
+     * The wallets guests can send to, for sentences: "GCash", "GCash or Maya".
+     * Empty when no wallet number is set.
+     */
+    public function walletNames(string $joiner = ' or '): string
+    {
+        return implode($joiner, array_column($this->wallets(), 'label'));
+    }
+
     /** On only when online checkout is off and at least one wallet number is set. */
     public function enabled(): bool
     {

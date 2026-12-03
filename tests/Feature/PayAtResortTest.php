@@ -79,8 +79,9 @@ class PayAtResortTest extends TestCase
         ChatbotService::forgetContext();
         $context = app(ChatbotService::class)->buildContext();
 
-        $this->assertStringContainsString('front desk', $context);
-        $this->assertStringNotContainsString('GCash', $context);
+        $this->assertStringContainsString("Online payment is not available on the website. Guests pay at the resort's front desk.", $context);
+        $this->assertStringNotContainsString('own wallet', $context);
+        $this->assertStringNotContainsString('Maya', $context);
     }
 
     public function test_the_confirmation_email_says_the_balance_is_paid_at_the_resort(): void

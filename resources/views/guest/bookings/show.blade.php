@@ -34,7 +34,7 @@
                 </h2>
                 <p class="mt-1.5 text-gray-700">
                     @switch($booking->status->value)
-                        @case('pending') Your dates are held while the front desk reviews your request. {{ $payOnline || $transferOptions ? 'You can pay your down payment below with GCash or Maya.' : 'Payment is made in person at the resort’s front desk.' }} @break
+                        @case('pending') Your dates are held while the front desk reviews your request. {{ $payOnline || $transferOptions ? 'You can pay your down payment below with '.($payOnline ? 'GCash or Maya' : $walletNames).'.' : 'Payment is made in person at the resort’s front desk.' }} @break
                         @case('confirmed') Check-in opens at {{ \App\Support\StayTimes::checkIn() }} on {{ $booking->check_in->format('l, F j') }}. Keep your reference code handy. @break
                         @case('checked_in') Check-out is by {{ \App\Support\StayTimes::checkOut() }} on {{ $booking->check_out->format('l, F j') }}. @break
                         @case('checked_out') We hope to welcome you back to Labnasan soon. @break
@@ -64,7 +64,7 @@
                     <h2 id="front-desk-heading" class="font-serif text-xl font-semibold text-lagoon-950">Pay at the front desk</h2>
                     <p class="mt-1.5 text-gray-700">
                         @if ($proofs->contains(fn ($p) => $p->isPending()))
-                            We received your GCash/Maya receipt and the front desk is checking it.
+                            We received your {{ $walletNames }} receipt and the front desk is checking it.
                         @endif
                         Your balance of <strong class="tabular-nums text-coral-700">{{ \App\Support\Money::format($booking->balance()) }}</strong>
                         is payable at the resort’s front desk. Staff record each payment there and give you an e-receipt.

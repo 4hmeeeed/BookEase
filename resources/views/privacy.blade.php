@@ -4,6 +4,11 @@
 --}}
 @php
     $payOnline = config('bookease.payments.online');
+    $wallets = app(\App\Services\WalletTransferService::class)->walletNames();
+    // The AI services the chatbot actually asks, in order (live: Groq only).
+    $aiNames = collect(config('bookease.chatbot.providers', []))
+        ->map(fn (string $p) => ['groq' => 'Groq', 'gemini' => 'Google’s Gemini service'][$p] ?? null)
+        ->filter()->values();
     $contact = array_filter((array) config('bookease.contact', []));
     $sections = [
         'who' => 'Who we are',
@@ -55,7 +60,7 @@
                             @if ($payOnline)
                                 Online payments go through the payment provider’s secure page, so we never see or store your GCash or Maya login details.
                             @elseif (app(\App\Services\WalletTransferService::class)->enabled())
-                                You pay at the front desk, or send GCash or Maya to the resort’s own wallet and upload the receipt. We keep that receipt’s reference number and screenshot so staff can check the transfer. We never ask for your MPIN or one-time code.
+                                You pay at the front desk, or send {{ $wallets }} to the resort’s own wallet and upload the receipt. We keep that receipt’s reference number and screenshot so staff can check the transfer. We never ask for your MPIN or one-time code.
                             @else
                                 You pay at the front desk, where staff record the amount and how you paid.
                             @endif
@@ -86,7 +91,7 @@
                         @if ($payOnline)
                             <li class="flex gap-3"><span class="{{ $dot }}" aria-hidden="true"></span><span>the payment provider, for online payments</span></li>
                         @endif
-                        <li class="flex gap-3"><span class="{{ $dot }}" aria-hidden="true"></span><span>Groq, and Google’s Gemini service as its backup, which receive the text of your questions to draft the assistant’s answers</span></li>
+                        <li class="flex gap-3"><span class="{{ $dot }}" aria-hidden="true"></span><span>{{ $aiNames->count() > 1 ? $aiNames->first().', and '.$aiNames->slice(1)->join(', ').' as its backup, which receive' : ($aiNames->first() ?? 'Groq').', which receives' }} the text of your questions to draft the assistant’s answers</span></li>
                     </ul>
                     <p class="mt-3">We never sell your personal data.</p>
                 </section>
@@ -151,7 +156,7 @@
                 </section>
 
                 <p class="border-t border-lagoon-950/10 pt-6 text-sm text-gray-500">
-                    Last updated: November 22, 2026. Any change to this notice will be posted on this page.
+                    Last updated: December 4, 2026. Any change to this notice will be posted on this page.
                 </p>
             </div>
         </div>

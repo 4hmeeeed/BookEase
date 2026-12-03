@@ -96,6 +96,10 @@ return [
             'maya' => ['name' => env('MAYA_ACCOUNT_NAME'), 'number' => env('MAYA_NUMBER')],
         ],
 
+        // What the front desk accepts in person (owner, 2026-12-04: cash and GCash).
+        // The chatbot names only these and the configured wallets, never a card.
+        'front_desk' => array_values(array_filter(array_map('trim', explode(',', (string) env('BOOKEASE_FRONT_DESK_METHODS', 'Cash,GCash'))))),
+
         // Reject webhooks whose signed timestamp is older than this (replay protection).
         'webhook_tolerance_seconds' => (int) env('PAYMENT_WEBHOOK_TOLERANCE', 300),
 
@@ -110,13 +114,14 @@ return [
     |--------------------------------------------------------------------------
     | Inquiry chatbot (RAG over live resort records)
     |--------------------------------------------------------------------------
-    | Without GEMINI_API_KEY every question gets the fixed contact message.
+    | Groq answers (decision, Dec 2026: Groq only). Without a key for any listed
+    | provider every question gets the fixed contact message.
     */
     'chatbot' => [
         'enabled' => (bool) env('CHATBOT_ENABLED', true),
 
         // AI providers in the order they are asked; one without an API key is skipped.
-        'providers' => array_values(array_filter(array_map('trim', explode(',', (string) env('CHATBOT_PROVIDERS', 'groq,gemini'))))),
+        'providers' => array_values(array_filter(array_map('trim', explode(',', (string) env('CHATBOT_PROVIDERS', 'groq'))))),
 
         // Seconds for every provider and model together: well before the free host stops PHP at about a minute.
         'total_timeout' => (int) env('CHATBOT_TOTAL_TIMEOUT', env('GEMINI_TOTAL_TIMEOUT', 40)),

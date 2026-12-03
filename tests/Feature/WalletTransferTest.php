@@ -84,7 +84,8 @@ class WalletTransferTest extends TestCase
     {
         $this->actingAs($this->guest)->get($this->bookingUrl())
             ->assertOk()
-            ->assertSee('Pay with GCash or Maya')
+            ->assertSee('Pay with GCash')
+            ->assertDontSee('Maya')
             ->assertSee('0917 123 4567')
             ->assertSee('Labnasan Resort')
             ->assertSee('₱2,000.00')
@@ -97,7 +98,7 @@ class WalletTransferTest extends TestCase
 
         $this->actingAs($this->guest)->get($this->bookingUrl())
             ->assertOk()
-            ->assertDontSee('Pay with GCash or Maya')
+            ->assertDontSee('Pay with GCash')
             ->assertSee('Pay at the front desk');
 
         $this->submit()->assertSessionHasErrors('transfer');

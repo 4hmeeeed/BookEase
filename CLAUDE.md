@@ -11,7 +11,7 @@ BookEase is a web-based booking and management system with AI chatbot and e-wall
 - MySQL / MariaDB
 - Blade + Tailwind CSS + Alpine.js
 - Laravel Breeze (Blade stack) for authentication
-- Groq API, OpenAI-compatible (RAG chatbot; decision, Dec 2026: gpt-oss-120b on Groq's free plan answers first, Google Gemini API is the automatic backup)
+- Groq API, OpenAI-compatible (RAG chatbot; decision, Dec 2026: Groq only, gpt-oss-120b on the free plan. The Gemini client stays in the code but is off: CHATBOT_PROVIDERS=groq)
 - GCash/Maya by direct wallet transfer with staff verification
 - No React, Vue, Livewire, or Inertia unless explicitly requested later
 
@@ -47,7 +47,7 @@ Avoid generic purple gradients, overused glassmorphism, and cookie-cutter AI lay
    - rejected, cancelled, checked_out release the dates
 
 3. **Payment** (decision, Dec 2026: no payment gateway; the resort has no business account)
-   - Guests pay at the front desk, or send GCash/Maya to the resort's own wallet and upload the receipt screenshot.
+   - Guests pay at the front desk (cash or GCash), or send GCash to the resort's own wallet and upload the receipt screenshot. Maya is supported in code but off (no MAYA_NUMBER), owner's decision Dec 2026.
    - A payment counts only after staff verify it in the wallet app (Verify / Not received); every decision is logged.
    - Never store wallet credentials; never ask for MPIN/OTP.
    - Support down payment (BOOKEASE_DOWN_PAYMENT_PERCENT) + balance; amounts never exceed the balance.

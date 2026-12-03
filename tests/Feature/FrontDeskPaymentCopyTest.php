@@ -64,6 +64,19 @@ class FrontDeskPaymentCopyTest extends TestCase
         $this->get('/register')->assertOk()->assertDontSee('GCash')->assertSee('Book a cottage online and pay at the front desk.');
     }
 
+    public function test_the_home_page_offers_gcash_when_wallet_transfers_are_on(): void
+    {
+        config([
+            'bookease.payments.wallets.gcash' => ['name' => 'Labnasan Resort', 'number' => '0917 123 4567'],
+            'bookease.payments.wallets.maya' => ['name' => null, 'number' => null],
+        ]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('pay in person at the resort’s front desk or send GCash and upload the receipt')
+            ->assertSee('Pay in person at the front desk, or send GCash and upload the receipt.')
+            ->assertDontSee('Maya');
+    }
+
     public function test_the_guest_dashboard_points_to_the_front_desk(): void
     {
         $this->actingAs($this->guest)->get('/my')->assertOk()

@@ -48,6 +48,7 @@ class BookingController extends Controller
             'paymentOptions' => $payments->onlineOptions($booking),
             'transferOptions' => $transfers->options($booking),
             'wallets' => $transfers->wallets(),
+            'walletNames' => $transfers->walletNames() ?: 'e-wallet',
             'proofs' => $booking->paymentProofs,
             'downPercent' => (int) config('bookease.payments.down_payment_percent'),
         ]);

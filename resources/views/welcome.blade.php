@@ -2,6 +2,9 @@
     $pins = [[24, 30], [63, 21], [76, 57], [43, 68], [16, 74]];
     // Online payment is off with PAYMENT_DRIVER=none: guests pay at the front desk.
     $payOnline = config('bookease.payments.online');
+    // Wallet transfers (PAYMENT_DRIVER=none + a wallet number): "GCash", or '' when off.
+    $transfers = app(\App\Services\WalletTransferService::class);
+    $wallets = $transfers->enabled() ? $transfers->walletNames() : '';
     $questions = [
         'What cottages do you have?',
         'What time is check-in and check-out?',
@@ -49,7 +52,7 @@
                     <span class="line-mask"><span style="--i: 2">booked in minutes.</span></span>
                 </h1>
                 <p class="fade-late max-w-md text-[1.05rem] leading-relaxed text-lagoon-950/85 lg:mb-3 lg:border-l lg:border-lagoon-950/20 lg:pl-5" style="--delay: 800ms">
-                    See which cottages are open, reserve the dates you want, and {{ $payOnline ? 'pay your down payment with GCash or Maya' : 'pay in person at the resort’s front desk' }}. No more waiting on messages or phone calls.
+                    See which cottages are open, reserve the dates you want, and {{ $payOnline ? 'pay your down payment with GCash or Maya' : 'pay in person at the resort’s front desk'.($wallets ? ' or send '.$wallets.' and upload the receipt' : '') }}. No more waiting on messages or phone calls.
                 </p>
             </div>
 
@@ -91,7 +94,7 @@
                         <span>Rates from <span class="tabular font-semibold">{{ $fromRate }}</span> a night</span>
                         <span class="h-3 w-px bg-cream/40" aria-hidden="true"></span>
                     @endif
-                    <span>{{ $payOnline ? 'Down payment with GCash or Maya' : 'Pay at the front desk' }}</span>
+                    <span>{{ $payOnline ? 'Down payment with GCash or Maya' : ($wallets ? 'Pay at the front desk or by '.$wallets : 'Pay at the front desk') }}</span>
 
                     {{-- WCAG 2.2.2: looping background motion gets a pause control. --}}
                     <button type="button"
@@ -269,7 +272,9 @@
                     ['Any time', 'Pick your dates', 'Browse cottages and see which dates are open. Taken dates are blocked, so two guests can never book the same cottage at once.'],
                     $payOnline
                         ? ['GCash · Maya', 'Pay the down payment', 'Pay securely with GCash or Maya. We never see or store your wallet details, and every payment is verified directly with the payment provider.']
-                        : ['Front desk', 'Pay at the resort', 'Pay in person at the front desk. Every payment is recorded on your booking, with an e-receipt you can download.'],
+                        : ($wallets
+                            ? ['Front desk · '.$wallets, 'Pay at the resort or by '.$wallets, 'Pay in person at the front desk, or send '.$wallets.' and upload the receipt. Every payment is recorded on your booking, with an e-receipt you can download.']
+                            : ['Front desk', 'Pay at the resort', 'Pay in person at the front desk. Every payment is recorded on your booking, with an e-receipt you can download.']),
                     $payOnline
                         ? ['From '.\App\Support\StayTimes::checkIn(), 'Arrive and unwind', 'Get your e-receipt right away, settle the balance, and check in from '.\App\Support\StayTimes::checkIn().'.']
                         : ['From '.\App\Support\StayTimes::checkIn(), 'Arrive and unwind', 'Settle any balance at the front desk and check in from '.\App\Support\StayTimes::checkIn().'.'],

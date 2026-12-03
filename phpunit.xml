@@ -40,6 +40,8 @@
         <env name="BOOKEASE_MIN_ADVANCE_DAYS" value="3"/>
         <env name="GCASH_NUMBER" value=""/>
         <env name="GROQ_API_KEY" value=""/>
+        <!-- Live uses Groq only (Dec 2026); the switched-off Gemini code is still tested through its fake. -->
+        <env name="CHATBOT_PROVIDERS" value="groq,gemini"/>
         <env name="MAYA_NUMBER" value=""/>
         <!-- Compile test views apart from the running dev server's: on Windows a
              compiled view can't be replaced while the other process has it open. -->
