@@ -124,6 +124,12 @@ class Cottage extends Model
         return Attribute::get(fn () => str_starts_with((string) $this->image_path, 'cottages/sample-'));
     }
 
+    /** The credit a sample photo's licence asks for, if any. */
+    protected function photoCredit(): Attribute
+    {
+        return Attribute::get(fn () => config('bookease.photo_credits', [])[(string) $this->image_path] ?? null);
+    }
+
     protected function formattedPrice(): Attribute
     {
         return Attribute::get(fn () => Money::format($this->price_per_night));

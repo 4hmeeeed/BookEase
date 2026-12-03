@@ -82,6 +82,15 @@ class CottageBrowsingTest extends TestCase
         $this->get("/cottages/{$sample->id}")->assertOk()->assertSee('Sample photo');
     }
 
+    public function test_a_credited_sample_photo_names_its_photographer(): void
+    {
+        config(['bookease.photo_credits' => ['cottages/sample-credited.jpg' => 'Photo: someone, CC BY 2.0']]);
+        $sample = Cottage::factory()->create(['name' => 'Credited Unit']);
+        $sample->forceFill(['image_path' => 'cottages/sample-credited.jpg'])->save();
+
+        $this->get("/cottages/{$sample->id}")->assertOk()->assertSee('Photo: someone, CC BY 2.0');
+    }
+
     public function test_uploaded_photos_are_not_tagged(): void
     {
         $real = Cottage::factory()->create(['name' => 'Real Unit']);

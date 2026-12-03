@@ -42,6 +42,14 @@ return [
 
     // The usual amenities, as a checklist in Admin → Cottages (in this order on
     // each unit's page). The owner can type others for any unit.
+    /*
+     * Credits for stock "Sample photo" stand-ins whose licence asks for one
+     * (Wikimedia Commons CC BY / BY-SA). Keyed by the stored image path.
+     */
+    'photo_credits' => [
+        'cottages/sample-white-cottage.jpg' => 'Photo: bertconcepts, CC BY 2.0, via Wikimedia Commons',
+    ],
+
     'amenities' => [
         'Beachfront',
         'Sleeping area on the 2nd floor',

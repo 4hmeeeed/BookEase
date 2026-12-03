@@ -14,7 +14,7 @@
              onload="this.previousElementSibling?.remove()" onerror="this.previousElementSibling?.remove()"
              class="tilt-photo relative h-full w-full object-cover">
         @if ($cottage->has_sample_photo)
-            <span class="pointer-events-none absolute bottom-2 left-2 rounded-sm bg-lagoon-950/70 px-1.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-cream">Sample photo</span>
+            <span @if ($cottage->photo_credit) title="{{ $cottage->photo_credit }}" @endif class="pointer-events-none absolute bottom-2 left-2 rounded-sm bg-lagoon-950/70 px-1.5 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-cream">Sample photo</span>
         @endif
     @else
         <div class="absolute inset-0 bg-[linear-gradient(160deg,theme(colors.sand.100),theme(colors.sand.200))]" aria-hidden="true"></div>

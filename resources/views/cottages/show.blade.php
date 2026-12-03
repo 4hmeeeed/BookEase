@@ -7,6 +7,9 @@
                 <div x-tilt="3" class="tilt group overflow-hidden rounded-lg shadow-plate">
                     <x-cottage-image :cottage="$cottage" morph class="aspect-[4/3]" />
                 </div>
+                @if ($cottage->has_sample_photo && $cottage->photo_credit)
+                    <p class="mt-2 text-xs text-gray-500">Sample photo, not Labnasan Resort. {{ $cottage->photo_credit }}</p>
+                @endif
             </div>
 
             <div class="animate-fade-up [animation-delay:160ms]">
