@@ -286,6 +286,98 @@ class WalletTransferTest extends TestCase
         $this->actingAs($owner)->get('/admin')->assertOk()->assertSee('1 GCash/Maya payment to verify');
     }
 
+    // ---------------------------------------------------------------
+    // Manuscript TC-06 / TC-07 (manual wallet transfers replace the webhook)
+    // ---------------------------------------------------------------
+
+    public function test_tc06_a_maya_receipt_waits_for_staff_like_gcash(): void
+    {
+        config(['bookease.payments.wallets.maya' => ['name' => 'Labnasan Resort', 'number' => '0918 765 4321']]);
+
+        $this->submit(['method' => 'maya', 'reference_no' => '5550001112223'])->assertSessionHasNoErrors();
+
+        $proof = PaymentProof::sole();
+        $this->assertSame(PaymentMethod::Maya, $proof->method);
+        $this->assertTrue($proof->isPending());
+        $this->assertSame(PaymentStatus::Unpaid, $this->booking->fresh()->payment_status);
+        Notification::assertSentTo($this->staff, PaymentProofSubmitted::class);
+    }
+
+    public function test_tc07a_verify_is_logged_and_the_e_receipt_can_be_opened(): void
+    {
+        $this->submit();
+        $proof = PaymentProof::sole();
+
+        $this->actingAs($this->staff)->post($this->staffUrl($proof, 'verify'), ['verified_amount' => '2000.00']);
+
+        $proof->refresh();
+        $this->assertSame($this->staff->id, $proof->reviewed_by);
+        $this->assertNotNull($proof->reviewed_at);
+        $this->assertSame('2000.00', $this->booking->fresh()->balance());
+
+        $payment = Payment::sole();
+        $this->actingAs($this->guest)->get("/receipts/{$payment->reference_no}")
+            ->assertOk()
+            ->assertSee($payment->reference_no)
+            ->assertSee('₱2,000.00');
+        $this->actingAs(User::factory()->create())->get("/receipts/{$payment->reference_no}")->assertForbidden();
+    }
+
+    public function test_tc07b_not_received_is_logged_and_records_no_money(): void
+    {
+        $this->submit();
+        $proof = PaymentProof::sole();
+
+        $this->actingAs($this->staff)->post($this->staffUrl($proof, 'reject'), ['review_note' => 'Not in the GCash history.']);
+
+        $proof->refresh();
+        $this->assertSame($this->staff->id, $proof->reviewed_by);
+        $this->assertNotNull($proof->reviewed_at);
+        $this->assertSame('Not in the GCash history.', $proof->review_note);
+        $this->assertSame(0, Payment::count());
+        $this->assertSame(PaymentStatus::Unpaid, $this->booking->fresh()->payment_status);
+    }
+
+    public function test_tc07c_oversized_screenshot_or_amount_beyond_what_is_owed_is_refused(): void
+    {
+        $this->submit(['screenshot' => UploadedFile::fake()->image('huge.png', 400, 800)->size(6000)])
+            ->assertSessionHasErrors('screenshot');
+
+        // Nothing paid yet, so "remaining balance" is not on offer: only down or full.
+        $this->submit(['kind' => 'balance'])->assertSessionHasErrors();
+
+        $this->assertSame(0, PaymentProof::count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_tc07d_the_same_transfer_cannot_be_credited_twice_even_past_the_proof_lock(): void
+    {
+        $credit = fn () => app(\App\Services\PaymentService::class)
+            ->creditWalletTransfer($this->booking, $this->staff, '1000.00', PaymentMethod::GCash, 'wallet:gcash:1234567891011');
+
+        $credit();
+
+        try {
+            $credit();
+            $this->fail('A second credit for the same transfer must be refused.');
+        } catch (\Illuminate\Database\QueryException) {
+            // Unique provider_payment_id.
+        }
+
+        $this->assertSame(1, Payment::count());
+        $this->assertSame('1000.00', $this->booking->fresh()->amount_paid);
+    }
+
+    public function test_tc07e_signed_out_visitors_never_get_a_screenshot(): void
+    {
+        $this->submit();
+        $proof = PaymentProof::sole();
+        $this->app['auth']->forgetGuards();
+
+        $this->get($this->bookingUrl("/transfer/{$proof->id}/screenshot"))->assertRedirect();
+        $this->get($this->staffUrl($proof, 'screenshot'))->assertRedirect();
+    }
+
     public function test_deleting_an_account_removes_its_screenshots(): void
     {
         $this->submit();

@@ -275,22 +275,27 @@ class PaymentService
         }
 
         $amount = Money::normalize($amount);
-        $locked = $this->lock($booking);
 
-        if (! $this->isPayable($locked)) {
-            throw new PaymentNotAllowedException('This booking has nothing left to pay, so the transfer can’t be credited. Refund the guest instead.');
-        }
+        // Own transaction (a savepoint inside WalletTransferService::verify), so a
+        // refused duplicate never leaves a half-saved payment behind.
+        return DB::transaction(function () use ($booking, $staff, $amount, $method, $transferKey) {
+            $locked = $this->lock($booking);
 
-        if (! Money::isPositive($amount) || Money::compare($amount, $locked->balance()) > 0) {
-            throw new PaymentNotAllowedException('Enter an amount between ₱0.01 and the balance of '.Money::format($locked->balance()).'.');
-        }
+            if (! $this->isPayable($locked)) {
+                throw new PaymentNotAllowedException('This booking has nothing left to pay, so the transfer can’t be credited. Refund the guest instead.');
+            }
 
-        $payment = $this->newPayment($locked, $method, $this->kindFor($locked, $amount), $amount, PaymentRecordStatus::Paid, $staff);
-        // Unique column: the same transfer can never be credited twice.
-        $payment->forceFill(['provider_payment_id' => $transferKey])->save();
-        $this->recalculate($locked);
+            if (! Money::isPositive($amount) || Money::compare($amount, $locked->balance()) > 0) {
+                throw new PaymentNotAllowedException('Enter an amount between ₱0.01 and the balance of '.Money::format($locked->balance()).'.');
+            }
 
-        return $payment;
+            $payment = $this->newPayment($locked, $method, $this->kindFor($locked, $amount), $amount, PaymentRecordStatus::Paid, $staff);
+            // Unique column: the same transfer can never be credited twice.
+            $payment->forceFill(['provider_payment_id' => $transferKey])->save();
+            $this->recalculate($locked);
+
+            return $payment;
+        });
     }
 
     /** E-receipt email plus the owners' bell, after a desk-recorded payment committed. */
