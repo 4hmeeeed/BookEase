@@ -78,9 +78,12 @@
                                           'left-1/2 top-full mt-1 -translate-x-1/2 text-center': place.kind === 'kubo' || place.kind === 'landmark',
                                           'inset-0 grid place-content-center text-center': place.kind === 'hall',
                                       }">
-                                    <span class="block font-serif text-[11px] font-semibold text-lagoon-950" :class="place.kind === 'landmark' && 'italic font-normal text-gray-600'" x-text="title(place)"></span>
-                                    <span x-show="floors(place).length" class="block max-w-[11rem] truncate text-[9.5px] font-semibold uppercase tracking-wide"
-                                          :class="summary(place) === 'No unit yet' ? 'text-sand-700' : 'text-lagoon-700'" x-text="summary(place)"></span>
+                                    {{-- The unit(s) first; the place's name below, small. Full text is in the side panel. --}}
+                                    <span class="block max-w-[10rem] truncate whitespace-nowrap font-serif text-[11px] font-semibold"
+                                          :class="place.kind === 'landmark' ? 'italic font-normal text-gray-600' : (summary(place) && summary(place) !== 'No unit yet' ? 'text-lagoon-950' : 'italic font-normal text-sand-700')"
+                                          x-text="place.kind === 'landmark' || !summary(place) || summary(place) === 'No unit yet' ? title(place) : summary(place)"></span>
+                                    <span x-show="place.kind !== 'landmark' && summary(place) && summary(place) !== 'No unit yet'"
+                                          class="block max-w-[10rem] truncate whitespace-nowrap text-[9.5px] font-semibold uppercase tracking-wide text-lagoon-700" x-text="title(place)"></span>
                                 </span>
                             </button>
                         </template>
