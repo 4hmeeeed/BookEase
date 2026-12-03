@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Daily clean-up from page visits on hosts without cron (off unless enabled).
         $middleware->web(append: \App\Http\Middleware\RunDailyCleanup::class);
 
+        // Clickjacking and other browser protections on every web page.
+        $middleware->web(append: \App\Http\Middleware\SecurityHeaders::class);
+
         // Authenticated by the gateway's HMAC signature instead of a CSRF token.
         $middleware->validateCsrfTokens(except: [
             'webhooks/payments',
