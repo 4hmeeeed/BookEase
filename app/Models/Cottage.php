@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
@@ -30,7 +31,6 @@ class Cottage extends Model
     protected $fillable = [
         'name',
         'type',
-        'map_spot',
         'capacity',
         'price_per_night',
         'description',
@@ -54,7 +54,15 @@ class Cottage extends Model
             'capacity' => 'integer',
             'price_per_night' => 'decimal:2', // stays a string → safe for bcmath
             'is_active' => 'boolean',
+            'map_place_id' => 'integer',
+            'map_floor' => 'integer',
         ];
+    }
+
+    /** Where the unit sits on the beach map (placed in Admin → Beach map). */
+    public function mapPlace(): BelongsTo
+    {
+        return $this->belongsTo(MapPlace::class);
     }
 
     public function bookings(): HasMany

@@ -86,7 +86,7 @@
     @if ($beachMap)
         <section class="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8" aria-labelledby="beach-map-heading" x-reveal>
             <div class="card grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-center">
-                <x-beach-map :spots="$beachMap" mode="guest" title="Map of Labnasan Resort. Tap a unit to open it." />
+                <x-beach-map :places="$beachMap" mode="guest" title="Map of Labnasan Resort. Tap a unit to open it." />
                 <div>
                     <p class="text-[0.65rem] font-semibold uppercase tracking-widest text-sand-600">Find your spot</p>
                     <h2 id="beach-map-heading" class="mt-1 font-serif text-2xl font-semibold text-lagoon-950">The beach at a glance</h2>

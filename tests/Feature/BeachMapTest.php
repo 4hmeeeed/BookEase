@@ -5,15 +5,18 @@ namespace Tests\Feature;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Cottage;
+use App\Models\MapPlace;
 use App\Models\User;
 use App\Services\BeachMapService;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The beach map, redrawn from the owner's sketch: the owner pins each unit to
- * a spot; guests tap spots to open units (Free/Booked for their dates); staff
- * see today's occupancy.
+ * The beach map. The owner lays it out: drags buildings and landmarks into
+ * place, adds or removes them, and pins a unit to each building, one per floor
+ * of a two-storey bahay kubo. Guests tap units to open them (Free/Booked for
+ * their dates); staff see today's occupancy.
  */
 class BeachMapTest extends TestCase
 {
@@ -23,42 +26,121 @@ class BeachMapTest extends TestCase
 
     private Cottage $kubo;
 
+    private User $owner;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->travelTo('2026-12-01 09:00:00');
-        $this->cottage = Cottage::factory()->create(['name' => 'Seaside Cottage', 'map_spot' => 'cottage-1']);
-        $this->kubo = Cottage::factory()->create(['name' => 'Kubo Uno', 'map_spot' => 'kubo-1']);
+        $this->owner = User::factory()->admin()->create();
+        $this->cottage = Cottage::factory()->onMap($this->place('Cottage row, 1st from the sea'))->create(['name' => 'Seaside Cottage']);
+        $this->kubo = Cottage::factory()->onMap($this->place('Bahay kubo, front left'))->create(['name' => 'Kubo Uno']);
     }
 
-    private function cottageForm(array $overrides = []): array
+    private function place(string $label): MapPlace
     {
-        return array_merge(['name' => 'Kubo Dos', 'type' => 'bahay_kubo', 'capacity' => 6, 'price_per_night' => '3000', 'is_active' => 1], $overrides);
+        return MapPlace::where('label', $label)->sole();
     }
 
-    public function test_the_owner_pins_a_unit_to_a_free_spot_only(): void
+    /** @param  list<array{place: MapPlace, units: array<int, array<string, mixed>>}>  $map */
+    private function spotOf(array $map, Cottage $cottage): ?array
     {
-        $owner = User::factory()->admin()->create();
+        foreach ($map as $entry) {
+            foreach ($entry['units'] as $floor => $spot) {
+                if ($spot['cottage']?->is($cottage)) {
+                    return $spot + ['floor' => $floor, 'place' => $entry['place']];
+                }
+            }
+        }
 
-        $this->actingAs($owner)->post('/admin/cottages', $this->cottageForm(['map_spot' => 'kubo-2']))->assertSessionHasNoErrors();
-        $this->assertSame('kubo-2', Cottage::where('name', 'Kubo Dos')->sole()->map_spot);
-        $this->assertSame('Bahay kubo', Cottage::where('name', 'Kubo Dos')->sole()->type->label());
+        return null;
+    }
 
-        $this->actingAs($owner)->post('/admin/cottages', $this->cottageForm(['name' => 'Kubo Tres', 'map_spot' => 'kubo-1']))
-            ->assertSessionHasErrors('map_spot');
-        $this->actingAs($owner)->post('/admin/cottages', $this->cottageForm(['name' => 'Kubo Tres', 'map_spot' => 'karaoke']))
-            ->assertSessionHasErrors('map_spot');
+    /** The editor's payload for the current layout, ready to change. */
+    private function layout(): array
+    {
+        return MapPlace::with('units')->orderBy('id')->get()->map(fn (MapPlace $p) => [
+            'id' => $p->id, 'kind' => $p->kind, 'label' => $p->label, 'x' => $p->x, 'y' => $p->y,
+            'units' => $p->units->mapWithKeys(fn (Cottage $c) => [$c->map_floor => $c->id])->all(),
+        ])->all();
+    }
 
-        // Saving a unit keeps its own spot, and "Not on the map" clears it.
-        $this->actingAs($owner)->put("/admin/cottages/{$this->kubo->id}", $this->cottageForm(['name' => 'Kubo Uno', 'map_spot' => 'kubo-1']))
-            ->assertSessionHasNoErrors();
-        $this->actingAs($owner)->put("/admin/cottages/{$this->kubo->id}", $this->cottageForm(['name' => 'Kubo Uno', 'map_spot' => '']))
-            ->assertSessionHasNoErrors();
-        $this->assertNull($this->kubo->fresh()->map_spot);
+    private function saveLayout(array $places)
+    {
+        return $this->actingAs($this->owner)->put('/admin/beach-map', ['layout' => json_encode($places)]);
+    }
 
-        $this->actingAs($owner)->get("/admin/cottages/{$this->cottage->id}/edit")
-            ->assertOk()->assertSee('Spot on the beach map')->assertSee('(now: Kubo Dos)');
+    public function test_the_owners_sketch_is_the_starting_layout(): void
+    {
+        $this->assertSame(4, MapPlace::where('kind', 'cottage')->count());
+        $this->assertSame(4, MapPlace::where('kind', 'kubo')->count());
+        $this->assertSame(1, MapPlace::where('kind', 'hall')->count());
+        $this->assertSame('Karaoke stage', MapPlace::where('kind', 'landmark')->sole()->label);
+        $this->assertSame([1, 2], $this->place('Bahay kubo, front left')->floors());
+    }
+
+    public function test_the_owner_moves_adds_and_removes_places_and_pins_units_per_floor(): void
+    {
+        $upstairs = Cottage::factory()->create(['name' => 'Kubo Uno Upstairs']);
+        $places = $this->layout();
+        $kuboIndex = collect($places)->search(fn ($p) => $p['label'] === 'Bahay kubo, front left');
+        $hallIndex = collect($places)->search(fn ($p) => $p['kind'] === 'hall');
+
+        $places[$kuboIndex]['x'] = 600;
+        $places[$kuboIndex]['y'] = 220;
+        $places[$kuboIndex]['units'] = [1 => $this->kubo->id, 2 => $upstairs->id];
+        unset($places[$hallIndex]);
+        $places[] = ['id' => null, 'kind' => 'landmark', 'label' => 'Shower <b>area</b>', 'x' => 300, 'y' => 400, 'units' => []];
+
+        $this->saveLayout(array_values($places))->assertRedirect('/admin/beach-map')->assertSessionHasNoErrors();
+
+        $kubo = $this->place('Bahay kubo, front left');
+        $this->assertSame([600, 220], [$kubo->x, $kubo->y]);
+        $this->assertSame([$kubo->id, 2], [$upstairs->fresh()->map_place_id, $upstairs->fresh()->map_floor]);
+        $this->assertSame([$kubo->id, 1], [$this->kubo->fresh()->map_place_id, $this->kubo->fresh()->map_floor]);
+        $this->assertSame(0, MapPlace::where('kind', 'hall')->count());
+        $this->assertSame('Shower area', MapPlace::where('kind', 'landmark')->latest('id')->value('label'));
+
+        $this->actingAs($this->owner)->get('/admin/beach-map')->assertOk()->assertSee('Kubo Uno Upstairs')->assertSee('Shower area');
+    }
+
+    public function test_the_layout_is_checked_before_saving(): void
+    {
+        $places = $this->layout();
+        $first = collect($places)->search(fn ($p) => $p['label'] === 'Cottage row, 2nd from the sea');
+        $kubo = collect($places)->search(fn ($p) => $p['label'] === 'Bahay kubo, front right');
+        $stage = collect($places)->search(fn ($p) => $p['kind'] === 'landmark');
+        $spare = Cottage::factory()->create()->id;
+
+        $bad = [
+            'one unit in two places' => fn ($p) => [...$p, $first => ['units' => [1 => $this->cottage->id]] + $p[$first]],
+            'a cottage has no 2nd floor' => fn ($p) => [...$p, $first => ['units' => [2 => $spare]] + $p[$first]],
+            'a kubo has no 3rd floor' => fn ($p) => [...$p, $kubo => ['units' => [3 => $spare]] + $p[$kubo]],
+            'landmarks hold no units' => fn ($p) => [...$p, $stage => ['units' => [1 => $spare]] + $p[$stage]],
+            'landmarks need a name' => fn ($p) => [...$p, $stage => ['label' => ''] + $p[$stage]],
+            'off the board' => fn ($p) => [...$p, $kubo => ['x' => 900] + $p[$kubo]],
+            'unknown kind' => fn ($p) => [...$p, $kubo => ['kind' => 'pool'] + $p[$kubo]],
+            'unknown unit' => fn ($p) => [...$p, $kubo => ['units' => [1 => 9999]] + $p[$kubo]],
+        ];
+
+        foreach ($bad as $case => $break) {
+            $this->saveLayout(array_values($break($places)))->assertRedirect();
+            $this->assertTrue(session()->has('errors'), "Should be refused: {$case}");
+        }
+
+        $this->assertSame($this->place('Cottage row, 1st from the sea')->id, $this->cottage->fresh()->map_place_id);
+        $this->actingAs($this->owner)->put('/admin/beach-map', ['layout' => 'not json'])->assertSessionHasErrors('layout');
+    }
+
+    public function test_only_the_owner_edits_the_map(): void
+    {
+        $this->actingAs(User::factory()->staff()->create())->get('/admin/beach-map')->assertForbidden();
+        $this->actingAs(User::factory()->create())->put('/admin/beach-map', ['layout' => '[]'])->assertForbidden();
+        $this->assertSame(10, MapPlace::count());
+
+        $this->actingAs($this->owner)->get('/admin')->assertSee(route('admin.beach-map.edit'));
+        $this->actingAs($this->owner)->get("/admin/cottages/{$this->cottage->id}/edit")->assertOk()->assertSee(route('admin.beach-map.edit'));
     }
 
     public function test_guests_see_the_map_and_tap_through_to_units(): void
@@ -71,17 +153,26 @@ class BeachMapTest extends TestCase
             ->assertSee(route('cottages.show', $this->kubo), false);
     }
 
+    public function test_each_floor_of_a_kubo_is_its_own_unit_on_the_map(): void
+    {
+        $upstairs = Cottage::factory()->onMap($this->place('Bahay kubo, front left'), floor: 2)->create(['name' => 'Kubo Uno Upstairs']);
+
+        $map = app(BeachMapService::class)->forGuests();
+        $this->assertSame(1, $this->spotOf($map, $this->kubo)['floor']);
+        $this->assertSame(2, $this->spotOf($map, $upstairs)['floor']);
+
+        $this->get('/cottages')->assertSee(route('cottages.show', $upstairs), false)->assertSee('Upper floor');
+    }
+
     public function test_with_dates_the_map_says_which_units_are_free(): void
     {
         Booking::factory()->for($this->kubo)->stay('2026-12-10', '2026-12-12')->status(BookingStatus::Confirmed)->create();
 
-        $spots = app(BeachMapService::class)->forGuests(
-            \Carbon\CarbonImmutable::parse('2026-12-10'), \Carbon\CarbonImmutable::parse('2026-12-11'));
+        $map = app(BeachMapService::class)->forGuests(CarbonImmutable::parse('2026-12-10'), CarbonImmutable::parse('2026-12-11'));
 
-        $this->assertSame('free', $spots['cottage-1']['status']);
-        $this->assertSame('booked', $spots['kubo-1']['status']);
-        $this->assertNull($spots['kubo-2']['cottage']);
-        $this->assertStringContainsString('check_in=2026-12-10', $spots['cottage-1']['url']);
+        $this->assertSame('free', $this->spotOf($map, $this->cottage)['status']);
+        $this->assertSame('booked', $this->spotOf($map, $this->kubo)['status']);
+        $this->assertStringContainsString('check_in=2026-12-10', $this->spotOf($map, $this->cottage)['url']);
 
         $this->get('/cottages?check_in=2026-12-10&check_out=2026-12-11')->assertOk()->assertSee('Booked for your dates');
     }
@@ -90,7 +181,7 @@ class BeachMapTest extends TestCase
     public function test_tc03_booked_units_are_on_the_map_but_not_bookable_or_listed(): void
     {
         Booking::factory()->for($this->kubo)->stay('2026-12-10', '2026-12-12')->status(BookingStatus::Confirmed)->create();
-        $guest = \App\Models\User::factory()->create();
+        $guest = User::factory()->create();
 
         $this->get('/cottages?check_in=2026-12-10&check_out=2026-12-11')
             ->assertOk()
@@ -108,7 +199,7 @@ class BeachMapTest extends TestCase
 
     public function test_no_map_until_the_owner_places_a_unit(): void
     {
-        Cottage::query()->update(['map_spot' => null]);
+        Cottage::query()->update(['map_place_id' => null]);
 
         $this->get('/cottages')->assertOk()->assertDontSee('The beach at a glance');
     }
@@ -117,21 +208,47 @@ class BeachMapTest extends TestCase
     {
         $this->kubo->update(['is_active' => false]);
 
-        $this->assertNull(app(BeachMapService::class)->forGuests()['kubo-1']['cottage']);
+        $this->assertNull($this->spotOf(app(BeachMapService::class)->forGuests(), $this->kubo));
+    }
+
+    public function test_removing_a_place_takes_its_units_off_the_map(): void
+    {
+        $this->place('Bahay kubo, front left')->delete();
+
+        $this->assertNull($this->kubo->fresh()->map_place_id);
     }
 
     public function test_the_chatbot_knows_where_each_unit_is(): void
     {
+        $upstairs = Cottage::factory()->onMap($this->place('Bahay kubo, front left'), floor: 2)->create(['name' => 'Kubo Uno Upstairs']);
+        MapPlace::create(['kind' => 'cottage', 'label' => null, 'x' => 700, 'y' => 420]);
+        $unnamed = Cottage::factory()->onMap(MapPlace::latest('id')->first())->create(['name' => 'Back Cottage']);
+
         $context = app(\App\Services\ChatbotService::class)->buildContext();
 
         $this->assertStringContainsString('GROUNDS: The sea runs along one side.', $context);
-        $this->assertStringContainsString('Location on the grounds: Bahay kubo, front left.', $context);
+        $this->assertStringContainsString('Karaoke stage', $context);
+        $this->assertStringContainsString('Location on the grounds: Bahay kubo, front left, ground floor.', $context);
+        $this->assertStringContainsString('Location on the grounds: Bahay kubo, front left, upper floor.', $context);
+        $this->assertStringContainsString('Location on the grounds: Cottage, further from the sea, right side.', $context);
+    }
+
+    public function test_saving_the_layout_refreshes_what_the_chatbot_knows(): void
+    {
+        $before = app(\App\Services\ChatbotService::class)->buildContext();
+        $places = $this->layout();
+        $places[] = ['id' => null, 'kind' => 'landmark', 'label' => 'Parking', 'x' => 760, 'y' => 430, 'units' => []];
+
+        $this->saveLayout($places)->assertSessionHasNoErrors();
+
+        $this->assertStringNotContainsString('Parking', $before);
+        $this->assertStringContainsString('Parking', app(\App\Services\ChatbotService::class)->buildContext());
     }
 
     public function test_staff_see_who_is_where_today(): void
     {
-        $third = Cottage::factory()->create(['map_spot' => 'cottage-2']);
-        $fourth = Cottage::factory()->create(['map_spot' => 'cottage-3']);
+        $third = Cottage::factory()->onMap($this->place('Cottage row, 2nd from the sea'))->create();
+        $fourth = Cottage::factory()->onMap($this->place('Cottage row, 3rd from the sea'))->create();
 
         $inHouse = Booking::factory()->for($this->cottage)->stay('2026-11-30', '2026-12-03')->status(BookingStatus::CheckedIn)->create();
         Booking::factory()->for($this->kubo)->stay('2026-12-01', '2026-12-02')->status(BookingStatus::Confirmed)->create();
@@ -139,14 +256,14 @@ class BeachMapTest extends TestCase
         // Leaving today and a new guest arriving: the unit still reads "due out".
         Booking::factory()->for($third)->stay('2026-12-01', '2026-12-04')->status(BookingStatus::Confirmed)->create();
 
-        $spots = app(BeachMapService::class)->forStaffToday();
+        $map = app(BeachMapService::class)->forStaffToday();
 
-        $this->assertSame('in_house', $spots['cottage-1']['status']);
-        $this->assertSame($inHouse->id, $spots['cottage-1']['booking']->id);
-        $this->assertSame('arriving', $spots['kubo-1']['status']);
-        $this->assertSame('departing', $spots['cottage-2']['status']);
-        $this->assertSame('free', $spots['cottage-3']['status']);
-        $this->assertNull($spots['cottage-3']['url']);
+        $this->assertSame('in_house', $this->spotOf($map, $this->cottage)['status']);
+        $this->assertSame($inHouse->id, $this->spotOf($map, $this->cottage)['booking']->id);
+        $this->assertSame('arriving', $this->spotOf($map, $this->kubo)['status']);
+        $this->assertSame('departing', $this->spotOf($map, $third)['status']);
+        $this->assertSame('free', $this->spotOf($map, $fourth)['status']);
+        $this->assertNull($this->spotOf($map, $fourth)['url']);
 
         $this->actingAs(User::factory()->staff()->create())->get('/staff')
             ->assertOk()->assertSee('Today on the beach')

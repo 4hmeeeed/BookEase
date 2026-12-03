@@ -6,6 +6,7 @@ use App\Chatbot\GeminiClient;
 use App\Mail\BrevoTransport;
 use App\Models\Booking;
 use App\Models\Cottage;
+use App\Models\MapPlace;
 use App\Models\ResortPolicy;
 use App\Payments\DisabledGateway;
 use App\Payments\FakeGateway;
@@ -101,8 +102,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('registration', fn (Request $request) => Limit::perHour(10)->by('register:'.$request->ip()));
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(5)->by('reset:'.$request->ip()));
 
-        // The chatbot must never quote stale rates, availability or house rules.
-        foreach ([Cottage::class, Booking::class, ResortPolicy::class] as $model) {
+        // The chatbot must never quote stale rates, availability, house rules or map locations.
+        foreach ([Cottage::class, Booking::class, ResortPolicy::class, MapPlace::class] as $model) {
             $model::saved(fn () => ChatbotService::forgetContext());
             $model::deleted(fn () => ChatbotService::forgetContext());
         }

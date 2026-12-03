@@ -30,7 +30,7 @@
 
         @if ($beachMap)
             <section class="card grid gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_14rem] lg:items-center" aria-labelledby="beach-today-heading" x-reveal>
-                <x-beach-map :spots="$beachMap" mode="staff" title="Today on the beach. Tap an occupied unit to open its booking." />
+                <x-beach-map :places="$beachMap" mode="staff" title="Today on the beach. Tap an occupied unit to open its booking." />
                 <div>
                     <h2 id="beach-today-heading" class="font-serif text-lg font-semibold text-lagoon-950">Today on the beach</h2>
                     <p class="mt-1 text-sm text-gray-600">Tap a taken unit to open its booking.</p>

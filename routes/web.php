@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\ChatInquiryController;
 use App\Http\Controllers\Admin\CottageController as AdminCottageController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\BeachMapController;
 use App\Http\Controllers\Admin\ResortPolicyController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SystemController;
@@ -172,6 +173,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::patch('cottages/{cottage}/toggle', [AdminCottageController::class, 'toggle'])->name('cottages.toggle');
 
         Route::resource('policies', ResortPolicyController::class)->except('show')->parameters(['policies' => 'policy']);
+        Route::get('/beach-map', [BeachMapController::class, 'edit'])->name('beach-map.edit');
+        Route::put('/beach-map', [BeachMapController::class, 'update'])->name('beach-map.update');
 
         Route::resource('staff', StaffController::class)->except(['show', 'destroy'])->parameters(['staff' => 'staff']);
         Route::patch('staff/{staff}/toggle', [StaffController::class, 'toggle'])->name('staff.toggle');

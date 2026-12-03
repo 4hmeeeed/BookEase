@@ -45,7 +45,6 @@ class CottageController extends Controller
         return view('admin.cottages.create', [
             'cottage' => new Cottage(['type' => CottageType::Cottage, 'capacity' => 2, 'is_active' => true]),
             'types' => CottageType::options(),
-            'spotsTaken' => $this->spotsTaken(),
         ]);
     }
 
@@ -62,7 +61,6 @@ class CottageController extends Controller
         return view('admin.cottages.edit', [
             'cottage' => $cottage,
             'types' => CottageType::options(),
-            'spotsTaken' => $this->spotsTaken($cottage),
         ]);
     }
 
@@ -99,19 +97,5 @@ class CottageController extends Controller
 
         return redirect()->route('admin.cottages.index')
             ->with('status', "“{$cottage->name}” was deleted.");
-    }
-
-    /**
-     * Spots other units already use, so the form can say which are taken.
-     *
-     * @return array<string, string> spot => unit name
-     */
-    private function spotsTaken(?Cottage $except = null): array
-    {
-        return Cottage::query()
-            ->whereNotNull('map_spot')
-            ->when($except?->exists, fn ($q) => $q->whereKeyNot($except->getKey()))
-            ->pluck('name', 'map_spot')
-            ->all();
     }
 }

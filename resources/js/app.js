@@ -5,11 +5,13 @@ import stayCalendar from './stay-calendar';
 import chatbot from './chatbot';
 import consoleBell from './console-bell';
 import liveDesk from './live-desk';
+import mapEditor from './map-editor';
 
 Alpine.data('stayCalendar', stayCalendar);
 Alpine.data('chatbot', chatbot);
 Alpine.data('consoleBell', consoleBell);
 Alpine.data('liveDesk', liveDesk);
+Alpine.data('mapEditor', mapEditor);
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;

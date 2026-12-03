@@ -89,7 +89,6 @@ class CottageService
         return [
             'name' => trim($data['name']),
             'type' => $data['type'],
-            'map_spot' => $data['map_spot'] ?? null,
             'capacity' => (int) $data['capacity'],
             'price_per_night' => Money::normalize($data['price_per_night']),
             'description' => isset($data['description']) ? trim($data['description']) : null,

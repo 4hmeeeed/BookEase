@@ -10,9 +10,9 @@ use App\Chatbot\LanguageModelUnavailable;
 use App\Models\Booking;
 use App\Models\ChatInquiry;
 use App\Models\Cottage;
+use App\Models\MapPlace;
 use App\Models\ResortPolicy;
 use App\Models\User;
-use App\Support\BeachMap;
 use App\Support\Money;
 use App\Support\StayTimes;
 use Carbon\CarbonImmutable;
@@ -141,19 +141,45 @@ class ChatbotService
         return self::CACHE_PREFIX.CarbonImmutable::today()->toDateString();
     }
 
+    /** What stands on the grounds, from the owner's beach map. */
+    private function grounds(): string
+    {
+        $places = MapPlace::orderBy('id')->get(['kind', 'label']);
+
+        if ($places->isEmpty()) {
+            return '';
+        }
+
+        $parts = $places->where('kind', '!=', 'landmark')->groupBy('kind')
+            ->map(fn ($group, $kind) => match ($kind) {
+                'kubo' => $group->count().' two-storey bahay kubo (each floor can be booked as its own unit)',
+                default => $group->count().' '.Str::lower(Str::plural(MapPlace::KINDS[$kind][0], $group->count())),
+            })
+            ->values()
+            ->all();
+
+        $landmarks = $places->where('kind', 'landmark')->map(fn ($p) => $this->oneLine((string) $p->label))->filter()->values()->all();
+        if ($landmarks) {
+            $parts[] = 'landmarks: '.implode(', ', $landmarks);
+        }
+
+        return ' On the grounds: '.implode('; ', $parts).'.';
+    }
+
     private function assembleContext(CarbonImmutable $today): string
     {
         $horizon = $today->addDays(max(1, (int) config('bookease.chatbot.availability_days', 120)));
         $lastListed = $horizon->subDay();
 
         $cottages = Cottage::active()->orderBy('price_per_night')->orderBy('name')
-            ->get(['id', 'name', 'type', 'map_spot', 'capacity', 'price_per_night', 'description']);
+            ->with('mapPlace')
+            ->get(['id', 'name', 'type', 'map_place_id', 'map_floor', 'capacity', 'price_per_night', 'description']);
 
         $lines = [
             'TODAY: '.$this->day($today).' (Philippine time)',
             '',
             'ABOUT: Labnasan Resort is a beach resort in Basey, Samar, Philippines. Guests book its cottages and rooms on this website (BookEase).',
-            'GROUNDS: The sea runs along one side. A row of four cottages stands on the left, with the function hall further from the sea; the karaoke stage is in the middle; four two-storey bahay kubo stand on the right, two near the sea and two behind them. The Cottages page has a map.',
+            'GROUNDS: The sea runs along one side.'.$this->grounds().' The Cottages page has a map.',
             '',
             'COTTAGES AND ROOMS (currently listed; rates are in Philippine pesos per night):',
         ];
@@ -173,8 +199,8 @@ class ChatbotService
                 Money::format($cottage->price_per_night, withSymbol: false),
             );
 
-            if ($spot = BeachMap::label($cottage->map_spot)) {
-                $lines[] = '   Location on the grounds: '.$spot.'.';
+            if ($cottage->mapPlace) {
+                $lines[] = '   Location on the grounds: '.$this->oneLine($cottage->mapPlace->describe($cottage->map_floor)).'.';
             }
 
             if (filled($cottage->description)) {

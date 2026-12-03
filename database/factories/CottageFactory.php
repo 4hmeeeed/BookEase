@@ -26,6 +26,12 @@ class CottageFactory extends Factory
         ];
     }
 
+    /** Pinned to a place on the beach map (floor 2 is a bahay kubo's upper floor). */
+    public function onMap(\App\Models\MapPlace $place, int $floor = 1): static
+    {
+        return $this->state(['map_place_id' => $place->id, 'map_floor' => $floor]);
+    }
+
     public function delisted(): static
     {
         return $this->state(['is_active' => false]);

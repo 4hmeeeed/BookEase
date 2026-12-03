@@ -5,16 +5,18 @@ namespace App\Services;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Cottage;
-use App\Support\BeachMap;
+use App\Models\MapPlace;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
- * What each spot on the beach map shows: which unit is there, its status,
- * and where tapping it goes. Spots with no unit pinned to them are drawn as
- * plain landmarks.
+ * The beach map the owner lays out in Admin → Beach map: every place, and
+ * for each floor of a building, which unit is there, its status, and where
+ * tapping it goes. A two-storey bahay kubo has a unit per floor.
  *
  * @phpstan-type Spot array{cottage: ?Cottage, status: ?string, url: ?string, booking: ?Booking}
+ * @phpstan-type Entry array{place: MapPlace, units: array<int, Spot>}
  */
 class BeachMapService
 {
@@ -23,24 +25,22 @@ class BeachMapService
     /** Any listed unit pinned to the map yet? */
     public function hasPlacedUnits(): bool
     {
-        return Cottage::active()->whereNotNull('map_spot')->exists();
+        return Cottage::active()->whereNotNull('map_place_id')->exists();
     }
 
     /**
      * Guests: every listed unit links to its page. With stay dates, each is
      * marked 'free' or 'booked' for those dates.
      *
-     * @return array<string, Spot>
+     * @return list<Entry>
      */
     public function forGuests(?CarbonImmutable $checkIn = null, ?CarbonImmutable $checkOut = null): array
     {
-        $placed = $this->placed();
-
         $freeIds = $checkIn && $checkOut
             ? $this->availability->availableCottages($checkIn, $checkOut)->pluck('cottages.id')->map(fn ($id) => (int) $id)->all()
             : null;
 
-        return $this->spots($placed, function (Cottage $cottage) use ($freeIds, $checkIn, $checkOut) {
+        return $this->entries(function (Cottage $cottage) use ($freeIds, $checkIn, $checkOut) {
             $dates = $checkIn && $checkOut
                 ? ['check_in' => $checkIn->toDateString(), 'check_out' => $checkOut->toDateString()]
                 : [];
@@ -56,17 +56,16 @@ class BeachMapService
     /**
      * Staff: today at a glance. 'departing' (checked in, due out today or
      * overdue), 'in_house', 'arriving' (confirmed, due in), or 'free'.
-     * Tapping an occupied spot opens that booking.
+     * Tapping an occupied unit opens that booking.
      *
-     * @return array<string, Spot>
+     * @return list<Entry>
      */
     public function forStaffToday(): array
     {
         $today = CarbonImmutable::today()->toDateString();
-        $placed = $this->placed();
 
         $bookings = Booking::query()
-            ->whereIn('cottage_id', $placed->pluck('id'))
+            ->whereIn('cottage_id', Cottage::active()->whereNotNull('map_place_id')->select('id'))
             ->where(fn ($q) => $q
                 ->where('status', BookingStatus::CheckedIn)
                 ->orWhere(fn ($q) => $q->where('status', BookingStatus::Confirmed)
@@ -76,7 +75,7 @@ class BeachMapService
             ->get()
             ->groupBy('cottage_id');
 
-        return $this->spots($placed, function (Cottage $cottage) use ($bookings, $today) {
+        return $this->entries(function (Cottage $cottage) use ($bookings, $today) {
             $here = $bookings->get($cottage->id, collect());
 
             // A guest still in the unit outranks the one arriving after them.
@@ -98,28 +97,82 @@ class BeachMapService
         });
     }
 
-    /** @return Collection<string, Cottage> listed units by spot */
-    private function placed(): Collection
+    /**
+     * The owner's editor: every place with the unit on each floor, by id.
+     *
+     * @return list<array{id: int, kind: string, label: ?string, x: int, y: int, units: array<int, int>}>
+     */
+    public function layout(): array
     {
-        return Cottage::active()->whereNotNull('map_spot')->get()->keyBy('map_spot');
+        return MapPlace::with('units:id,map_place_id,map_floor')->orderBy('id')->get()
+            ->map(fn (MapPlace $place) => [
+                'id' => $place->id,
+                'kind' => $place->kind,
+                'label' => $place->label,
+                'x' => $place->x,
+                'y' => $place->y,
+                'units' => (object) $place->units->mapWithKeys(fn (Cottage $c) => [$c->map_floor => $c->id])->all(),
+            ])
+            ->all();
     }
 
     /**
-     * @param  Collection<string, Cottage>  $placed
-     * @param  callable(Cottage): array{status: ?string, url: ?string, booking: ?Booking}  $describe
-     * @return array<string, Spot>
+     * Save the owner's layout in one go: places kept, moved, added or removed,
+     * and every unit's pin. Validated by BeachMapRequest.
+     *
+     * @param  list<array{id: ?int, kind: string, label: ?string, x: int, y: int, units: array<int, ?int>}>  $places
      */
-    private function spots(Collection $placed, callable $describe): array
+    public function saveLayout(array $places): void
     {
-        $spots = [];
+        DB::transaction(function () use ($places) {
+            $keep = array_values(array_filter(array_map(fn ($p) => $p['id'] ?? null, $places)));
+            MapPlace::whereNotIn('id', $keep)->get()->each->delete();
 
-        foreach (BeachMap::keys() as $key) {
-            $cottage = $placed->get($key);
-            $spots[$key] = ['cottage' => $cottage] + ($cottage
-                ? $describe($cottage)
-                : ['status' => null, 'url' => null, 'booking' => null]);
-        }
+            // Unpin everything first, so units can swap places without
+            // tripping the one-unit-per-floor rule halfway through.
+            Cottage::query()->whereNotNull('map_place_id')->update(['map_place_id' => null, 'map_floor' => 1]);
 
-        return $spots;
+            foreach ($places as $data) {
+                $place = isset($data['id']) ? MapPlace::findOrFail($data['id']) : new MapPlace;
+                $place->fill([
+                    'kind' => $data['kind'],
+                    'label' => filled($data['label'] ?? null) ? $data['label'] : null,
+                    'x' => $data['x'],
+                    'y' => $data['y'],
+                ])->save();
+
+                foreach ($data['units'] ?? [] as $floor => $cottageId) {
+                    if ($cottageId) {
+                        Cottage::whereKey($cottageId)->update(['map_place_id' => $place->id, 'map_floor' => (int) $floor]);
+                    }
+                }
+            }
+        });
+
+        ChatbotService::forgetContext();
+    }
+
+    /**
+     * @param  callable(Cottage): array{status: ?string, url: ?string, booking: ?Booking}  $describe
+     * @return list<Entry>
+     */
+    private function entries(callable $describe): array
+    {
+        /** @var Collection<int, Collection<int, Cottage>> $units */
+        $units = Cottage::active()->whereNotNull('map_place_id')->get()->groupBy('map_place_id');
+
+        return MapPlace::orderBy('id')->get()->map(function (MapPlace $place) use ($units, $describe) {
+            $here = $units->get($place->id, collect())->keyBy('map_floor');
+            $floors = [];
+
+            foreach ($place->floors() as $floor) {
+                $cottage = $here->get($floor);
+                $floors[$floor] = ['cottage' => $cottage] + ($cottage
+                    ? $describe($cottage)
+                    : ['status' => null, 'url' => null, 'booking' => null]);
+            }
+
+            return ['place' => $place, 'units' => $floors];
+        })->all();
     }
 }
