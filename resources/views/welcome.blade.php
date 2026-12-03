@@ -136,13 +136,16 @@
     </section>
 
     {{-- =====================================================================
-         3 · The bay in layers — a scroll-driven 3D chart plate.
-         Pins are the live units; positions are illustrative, not a site map.
+         3 · The bay in layers — a scroll-driven 3D chart plate. Once units are
+         pinned in Admin → Beach map, the plate is that map, drawn by the same
+         component as the Cottages page, so the two always match; it tilts flat
+         as it scrolls in. Before that: an illustrative chart with the live
+         units as pins (positions made up, and labelled so).
          ===================================================================== --}}
     <section class="relative overflow-hidden bg-lagoon-950 py-24 text-cream sm:py-32">
         <div class="graticule pointer-events-none absolute inset-0 text-cream/[0.04]" aria-hidden="true"></div>
 
-        <div class="relative mx-auto grid max-w-7xl items-center gap-16 px-6 sm:px-10 lg:grid-cols-[0.85fr_1.15fr] lg:px-12">
+        <div @class(['relative mx-auto grid max-w-7xl items-center gap-16 px-6 sm:px-10 lg:px-12', 'lg:grid-cols-[0.6fr_1.4fr]' => $beachMap, 'lg:grid-cols-[0.85fr_1.15fr]' => ! $beachMap])>
             <div x-reveal>
                 <h2 class="font-display text-5xl leading-[1.02] sm:text-6xl">Every cottage, on one live chart.</h2>
                 <p class="mt-6 max-w-md leading-relaxed text-cream/70">
@@ -169,6 +172,15 @@
                 <a href="{{ route('cottages.index') }}" class="btn-light mt-10">Check availability <span class="arrow">&rarr;</span></a>
             </div>
 
+            @if ($beachMap)
+                <figure x-bay class="bay relative w-full min-w-0">
+                    <div class="bay-plate bay-plate-flat">
+                        <x-beach-map :places="$beachMap" mode="guest" title="Map of Labnasan Resort. Tap a unit to open it."
+                                     class="shadow-[0_60px_120px_-30px_rgb(0_0_0/0.7)]" />
+                    </div>
+                    <figcaption class="sounding mt-6 text-center text-cream/55">The resort as it’s laid out · tap a unit for photos and open dates</figcaption>
+                </figure>
+            @else
             <div x-bay class="bay relative mx-auto w-full max-w-[38rem]" aria-label="Illustrative chart of the resort's units">
                 <div class="bay-plate aspect-square w-full">
                     {{-- the plate: aerial photo (stock placeholder, Unsplash) + graticule --}}
@@ -209,6 +221,7 @@
                 </div>
                 <p class="sounding mt-6 text-center text-cream/55">Illustrative chart · pins show live units and rates</p>
             </div>
+            @endif
         </div>
     </section>
 

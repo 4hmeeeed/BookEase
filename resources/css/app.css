@@ -590,6 +590,15 @@
         transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    /* The owner's beach map on the plate: tilted as it enters, flat and readable
+       once in view, with a slight tilt toward the pointer. */
+    .bay-plate-flat {
+        transform:
+            rotateX(calc((1 - var(--p)) * 38deg + var(--my) * 3deg))
+            rotateZ(calc((1 - var(--p)) * -10deg + var(--mx) * 2deg))
+            translateY(calc((1 - var(--p)) * 40px));
+    }
+
     .bay-layer {
         position: absolute;
         inset: 0;
