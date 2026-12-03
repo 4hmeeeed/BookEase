@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Chatbot\GeminiClient;
+use App\Chatbot\LanguageModelUnavailable;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChatbotQuestionRequest;
 use App\Models\ChatInquiry;
 use App\Services\ChatbotService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -83,6 +86,28 @@ class ChatInquiryController extends Controller
             'answer' => $reply->answer,
             'fallback' => $reply->fallback,
         ]);
+    }
+
+    /**
+     * "Check now": does Google answer each configured model right now, and
+     * which other text models could stand in when one is overloaded.
+     */
+    public function checkGemini(GeminiClient $gemini): RedirectResponse
+    {
+        if (! $gemini->isConfigured()) {
+            return redirect()->route('admin.chatbot.index')
+                ->with('gemini_check', ['error' => 'No Gemini API key is set (GEMINI_API_KEY in the site settings), so the assistant can’t answer.']);
+        }
+
+        $check = ['at' => now()->format('g:i A'), 'models' => $gemini->checkModels()];
+
+        try {
+            $check['available'] = $gemini->availableModels();
+        } catch (LanguageModelUnavailable $e) {
+            $check['list_error'] = $e->getMessage();
+        }
+
+        return redirect()->route('admin.chatbot.index')->with('gemini_check', $check);
     }
 
     /** "Start over" in the test panel: the next question begins a new chat with no history. */

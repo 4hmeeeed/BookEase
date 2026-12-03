@@ -3,9 +3,11 @@
 namespace App\Chatbot;
 
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 
 /**
  * Thin wrapper around the Gemini generateContent REST endpoint.
@@ -97,7 +99,7 @@ class GeminiClient
             throw new LanguageModelUnavailable('No Gemini API key is configured.');
         }
 
-        $models = array_values(array_unique(array_filter([$this->model, ...$this->fallbackModels])));
+        $models = $this->models();
         $deadline = microtime(true) + $this->totalTimeout;
         $busy = null;
 
@@ -141,6 +143,96 @@ class GeminiClient
         }
 
         throw $busy ?? new LanguageModelUnavailable('No Gemini model is configured.');
+    }
+
+    /** @return list<string> the configured model, then its backups */
+    public function models(): array
+    {
+        return array_values(array_unique(array_filter([$this->model, ...$this->fallbackModels])));
+    }
+
+    /**
+     * The owner's connection check: one tiny question to each configured model.
+     *
+     * @return array<string, string> model => "answered (0.8 s)" or what went wrong
+     */
+    public function checkModels(): array
+    {
+        $results = [];
+
+        foreach ($this->models() as $model) {
+            $started = microtime(true);
+
+            try {
+                $this->generateWith($model, 'Reply with the single word OK.', [['role' => 'user', 'text' => 'Ping']], min($this->timeout, 15));
+                $outcome = 'answered';
+            } catch (LanguageModelUnavailable|LanguageModelRefused $e) {
+                $outcome = $e->getMessage();
+            }
+
+            $results[$model] = sprintf('%s (%.1f s)', $outcome, microtime(true) - $started);
+        }
+
+        return $results;
+    }
+
+    /**
+     * Gemini text models this key can ask (generateContent), newest names first:
+     * candidates for GEMINI_FALLBACK_MODELS. Speech, image and embedding models are left out.
+     *
+     * @return list<string>
+     *
+     * @throws LanguageModelUnavailable
+     */
+    public function availableModels(): array
+    {
+        $names = [];
+        $pageToken = null;
+
+        for ($page = 0; $page < 5; $page++) {
+            try {
+                $response = Http::withHeaders(['x-goog-api-key' => $this->apiKey])
+                    ->acceptJson()
+                    ->connectTimeout(5)
+                    ->timeout(10)
+                    ->get(rtrim($this->baseUrl, '/').'/models', array_filter(['pageSize' => 1000, 'pageToken' => $pageToken]));
+            } catch (ConnectionException) {
+                throw new LanguageModelUnavailable('could not connect');
+            }
+
+            if ($response->failed()) {
+                throw new LanguageModelUnavailable($this->httpError($response));
+            }
+
+            foreach ((array) $response->json('models', []) as $model) {
+                $name = Str::after((string) ($model['name'] ?? ''), 'models/');
+
+                if (str_starts_with($name, 'gemini')
+                    && in_array('generateContent', (array) ($model['supportedGenerationMethods'] ?? []), true)
+                    && ! preg_match('/embed|tts|image|audio|live|robotics|computer-use/i', $name)) {
+                    $names[] = $name;
+                }
+            }
+
+            $pageToken = $response->json('nextPageToken');
+
+            if (! is_string($pageToken) || $pageToken === '') {
+                break;
+            }
+        }
+
+        $names = array_values(array_unique($names));
+        rsort($names, SORT_NATURAL);
+
+        return $names;
+    }
+
+    /** "HTTP 503 UNAVAILABLE": the status and Google's error code word only; its message text may quote the key. */
+    private function httpError(Response $response): string
+    {
+        $code = $response->json('error.status');
+
+        return 'HTTP '.$response->status().(is_string($code) && preg_match('/^[A-Z_]{3,40}$/', $code) ? ' '.$code : '');
     }
 
     private function note(string $model, string $outcome, float $started): void
@@ -205,9 +297,7 @@ class GeminiClient
 
         if ($response->failed()) {
             $status = $response->status();
-            // Google's error code word only (e.g. RESOURCE_EXHAUSTED); its message text may quote the key.
-            $code = $response->json('error.status');
-            $message = 'HTTP '.$status.(is_string($code) && preg_match('/^[A-Z_]{3,40}$/', $code) ? ' '.$code : '');
+            $message = $this->httpError($response);
 
             throw in_array($status, self::BUSY_STATUSES, true)
                 ? new LanguageModelBusy($message, transient: $status !== 404, retrySameModel: $status === 503)

@@ -20,6 +20,8 @@
             @endforeach
         </dl>
 
+        @include('admin.chatbot.partials.gemini-check')
+
         <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
         <div class="min-w-0">
         <div class="flex flex-col gap-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
