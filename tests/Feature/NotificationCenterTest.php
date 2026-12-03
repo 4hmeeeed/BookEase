@@ -50,6 +50,21 @@ class NotificationCenterTest extends TestCase
         return $alert;
     }
 
+    public function test_the_list_pages_past_twenty_newest_first_and_keeps_the_filter(): void
+    {
+        $alerts = collect(range(1, 23))->map(fn () => $this->alert($this->staff));
+
+        $this->actingAs($this->staff)->get('/staff/notifications?filter=all')
+            ->assertOk()
+            ->assertViewHas('alerts', fn ($page) => $page->count() === 20 && $page->total() === 23
+                && $page->first()->id === $alerts->last()->id)
+            ->assertSee('filter=all&amp;page=2', false);
+
+        $this->actingAs($this->staff)->get('/staff/notifications?filter=all&page=2')
+            ->assertOk()
+            ->assertViewHas('alerts', fn ($page) => $page->count() === 3 && $page->last()->id === $alerts->first()->id);
+    }
+
     public function test_guests_cannot_use_the_notification_center(): void
     {
         $this->actingAs($this->guest)->get('/staff/notifications')->assertForbidden();
