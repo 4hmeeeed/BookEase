@@ -17,7 +17,8 @@ return new class extends Migration
             $table->id();
             $table->string('session_id', 36)->index();
             $table->foreignId('started_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('last_staff_at');
+            // An explicit default, so MariaDB doesn't make it ON UPDATE CURRENT_TIMESTAMP.
+            $table->timestamp('last_staff_at')->useCurrent();
             $table->timestamp('ended_at')->nullable();
             $table->timestamps();
         });
