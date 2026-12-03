@@ -241,7 +241,7 @@ class ChatbotService
             $lines[] = '';
             $lines[] = 'RENTED BY THE HOUR (not booked on this website; guests reserve by contacting the resort):';
             foreach ($byTheHour as $place) {
-                $lines[] = sprintf('- %s (%s), PHP %s per hour.', $this->oneLine($place->name), $place->type->label(), Money::format($place->price_per_night, withSymbol: false));
+                $lines[] = sprintf('- %s (%s), PHP %s per hour, holds up to %d people.', $this->oneLine($place->name), $place->type->label(), Money::format($place->price_per_night, withSymbol: false), $place->capacity);
                 array_push($lines, ...$this->unitDetails($place));
             }
         }

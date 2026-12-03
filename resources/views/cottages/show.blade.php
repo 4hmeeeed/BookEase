@@ -26,8 +26,8 @@
                         </div>
                     @else
                         <div class="py-4 pl-5">
-                            <dt class="sounding text-gray-500">Reservations</dt>
-                            <dd class="mt-2 text-lg font-semibold leading-snug text-lagoon-950">Not booked online</dd>
+                            <dt class="sounding text-gray-500">Holds up to</dt>
+                            <dd class="tabular mt-1 text-3xl font-semibold tracking-tight text-lagoon-950">{{ $cottage->capacity }} <span class="text-base font-medium text-gray-500">{{ Str::plural('guest', $cottage->capacity) }}</span></dd>
                         </div>
                     @endif
                 </dl>

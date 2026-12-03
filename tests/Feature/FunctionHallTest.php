@@ -36,7 +36,7 @@ class FunctionHallTest extends TestCase
         config(['bookease.contact.phone' => '0917 555 0123']);
 
         $this->hall = Cottage::factory()->onMap(MapPlace::where('kind', 'hall')->sole())->create([
-            'name' => 'Function Hall', 'type' => CottageType::FunctionHall, 'price_per_night' => '200.00',
+            'name' => 'Function Hall', 'type' => CottageType::FunctionHall, 'price_per_night' => '200.00', 'capacity' => 50,
         ]);
         $this->cottage = Cottage::factory()->onMap(MapPlace::where('label', 'Cottage row, 1st from the sea')->sole())->create([
             'name' => 'White Cottage 1', 'type' => CottageType::Cottage, 'price_per_night' => '500.00',
@@ -62,6 +62,7 @@ class FunctionHallTest extends TestCase
         $this->get("/cottages/{$this->hall->id}")->assertOk()
             ->assertSee('Function Hall')
             ->assertSeeInOrder(['Hourly rate', '₱200.00', 'per hour'])
+            ->assertSeeInOrder(['Holds up to', '50', 'guests'])
             ->assertSee('Reserve it by contacting the resort')
             ->assertSee('0917 555 0123')
             ->assertDontSee('Nightly rate')
@@ -122,7 +123,7 @@ class FunctionHallTest extends TestCase
 
         $this->assertStringContainsString('1. White Cottage 1 (Cottage), up to', $context);
         $this->assertStringContainsString('RENTED BY THE HOUR (not booked on this website; guests reserve by contacting the resort):', $context);
-        $this->assertStringContainsString('- Function Hall (Function hall), PHP 200.00 per hour.', $context);
+        $this->assertStringContainsString('- Function Hall (Function hall), PHP 200.00 per hour, holds up to 50 people.', $context);
         $this->assertStringNotContainsString('Function Hall (Function hall), up to', $context);
 
         $freeTable = substr($context, strpos($context, 'FREE UNITS BY NIGHT'));
