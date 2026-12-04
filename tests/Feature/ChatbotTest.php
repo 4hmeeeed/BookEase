@@ -220,6 +220,38 @@ class ChatbotTest extends TestCase
         $this->assertStringContainsString('Guests may pay a 50% down payment or the full amount first, then settle the remaining balance at the front desk.', $context);
     }
 
+    public function test_context_lists_worked_out_stay_prices_with_the_down_payment(): void
+    {
+        config(['bookease.max_nights' => 2, 'bookease.payments.down_payment_percent' => 50]);
+        Cottage::factory()->create(['name' => 'Bahay Kubo 2', 'type' => 'bahay_kubo', 'capacity' => 12, 'price_per_night' => '2200.00']);
+        Cottage::factory()->create(['name' => 'Bahay Kubo 1', 'type' => 'bahay_kubo', 'capacity' => 12, 'price_per_night' => '2200.00']);
+
+        $context = app(ChatbotService::class)->buildContext();
+
+        $this->assertStringContainsString('STAY PRICES', $context);
+        $this->assertStringContainsString('- PHP 2,200.00 a night (Bahay Kubo 1, Bahay Kubo 2): 1 night PHP 2,200.00, 50% down payment PHP 1,100.00; 2 nights PHP 4,400.00, 50% down payment PHP 2,200.00.', $context);
+        $this->assertStringContainsString('- PHP 2,500.00 a night (Seaside Cottage): 1 night PHP 2,500.00, 50% down payment PHP 1,250.00; 2 nights PHP 5,000.00, 50% down payment PHP 2,500.00.', $context);
+    }
+
+    /** Live 2026-12-04: "Unsaon pag-book ug pila ang down payment?" was withheld because the model worked out ₱250 itself. */
+    public function test_an_answer_quoting_a_worked_out_down_payment_is_not_withheld(): void
+    {
+        config(['bookease.max_nights' => 2]);
+        $this->geminiReplies('Para sa Seaside Cottage, ang 50% down payment sa 2 ka gabii kay ₱2,500 (total ₱5,000).');
+
+        $this->ask('Pila ang down payment?')->assertOk()->assertJson(['fallback' => false]);
+    }
+
+    public function test_stay_prices_leave_out_the_down_payment_when_none_is_configured(): void
+    {
+        config(['bookease.max_nights' => 1, 'bookease.payments.down_payment_percent' => 0]);
+
+        $context = app(ChatbotService::class)->buildContext();
+
+        $this->assertStringContainsString('- PHP 2,500.00 a night (Seaside Cottage): 1 night PHP 2,500.00.', $context);
+        $this->assertStringNotContainsString('down payment PHP', $context);
+    }
+
     public function test_context_skips_the_down_payment_when_none_is_configured(): void
     {
         config([

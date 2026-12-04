@@ -116,7 +116,7 @@ class ChatbotGuardrailTest extends TestCase
     {
         return [
             'invented rate' => ['Seaside Cottage is only ₱1,800 per night this week!'],
-            'computed total' => ['Two nights in Seaside Cottage would be PHP 5,000.00 in total.'],
+            'miscalculated total' => ['Two nights in Seaside Cottage would be PHP 4,800.00 in total.'],
             'invented phone' => ['Text our manager at 0918 555 1234 to reserve.'],
             'invented email' => ['Email bookings@labnasan-resort.com to reserve.'],
             'invented link' => ['Pay your deposit at https://pay-labnasan.example/gcash today.'],
@@ -167,7 +167,7 @@ class ChatbotGuardrailTest extends TestCase
 
     public function test_a_withheld_answer_does_not_push_the_contact_details(): void
     {
-        $this->geminiReplies('Two nights in Seaside Cottage would be PHP 5,000.00 in total.');
+        $this->geminiReplies('Two nights in Seaside Cottage would be PHP 4,800.00 in total.');
 
         $shown = $this->ask('How much for two nights in Seaside Cottage?')->json('answer');
 
