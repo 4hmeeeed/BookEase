@@ -21,7 +21,7 @@ To turn on online payments later, see the last section.
 | Address | InfinityFree, when creating the hosting account | Choose **Subdomain** and type `labnasan`, then pick a free ending (e.g. `.infinityfreeapp.com`, `.rf.gd`). No domain to buy. A paid domain can be added later. |
 | HTTPS | InfinityFree client area → **SSL certificates** | Free subdomains get HTTPS automatically. If SITE doesn't open with `https://`, issue the free certificate there and wait until it shows as installed. |
 | Email sending | brevo.com (free, 300 emails/day) | Create an account. **Senders** → add and verify the resort's email address. **SMTP & API → API keys** → generate a key for `BREVO_API_KEY`. |
-| GCash / Maya | the resort's own wallets | The numbers and account names guests send to (`GCASH_NUMBER`, `MAYA_NUMBER`…). Optional: save each wallet's QR code from the app as `gcash-qr.png` / `maya-qr.png`. |
+| GCash / Maya | the resort's own wallets | The numbers and account names guests send to (`GCASH_NUMBER`…). Optional: save the GCash QR code from the app as `gcash-qr.png`. Maya is set up by the owner in **Admin > E-wallets** (number, name, QR); it stays hidden from guests until then. |
 | Google sign-in | console.cloud.google.com → project **BookEase Labnasan** | Credentials → the OAuth client → add the redirect URI `https://SITE/auth/google/callback`. Then Google Auth Platform → Audience → **Publish app**, so any guest can use it. |
 | Gemini (chatbot) | aistudio.google.com | Reuse the existing BookEase key. |
 

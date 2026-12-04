@@ -111,10 +111,14 @@
             {{-- By payment method --}}
             <section class="card p-5 sm:p-6">
                 <h2 class="font-serif text-lg font-semibold text-lagoon-950">Collected by method</h2>
+                @php
+                    $mayaOn = config('bookease.payments.online') || array_key_exists('maya', app(\App\Services\WalletTransferService::class)->wallets());
+                @endphp
                 <ul class="mt-5 space-y-4">
                     @foreach (PaymentMethod::cases() as $method)
                         @php $amount = $revenue['by_method'][$method->value]; @endphp
-                        @continue($method === PaymentMethod::Card && ! Money::isPositive($amount))
+                        {{-- Card is never offered; Maya only once the owner sets it up (Admin > E-wallets). --}}
+                        @continue(($method === PaymentMethod::Card || ($method === PaymentMethod::Maya && ! $mayaOn)) && ! Money::isPositive($amount))
                         <li>
                             <div class="flex items-baseline justify-between gap-3 text-sm">
                                 <span class="font-semibold text-gray-800">{{ $method->label() }}</span>
@@ -129,7 +133,7 @@
                 </ul>
                 <p class="mt-5 border-t border-sand-200 pt-3 text-xs text-gray-500">
                     Received {{ Money::format($revenue['received']) }} − refunds {{ Money::format($revenue['refunded']) }} = {{ Money::format($revenue['net']) }}.
-                    GCash and Maya amounts come only from verified gateway callbacks.
+                    {{ $mayaOn ? 'GCash and Maya' : 'GCash' }} amounts {{ config('bookease.payments.online') ? 'come only from verified gateway callbacks' : 'count only after staff verify the transfer' }}.
                 </p>
             </section>
 

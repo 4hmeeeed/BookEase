@@ -114,7 +114,9 @@ class FrontDeskPaymentCopyTest extends TestCase
         $booking = $this->booking(paid: '2000.00');
 
         $this->actingAs($staff)->get(route('staff.bookings.show', $booking))->assertOk()
-            ->assertSeeInOrder(['name="refund_method"', 'value="cash"', 'value="gcash"', 'value="maya"'], false);
+            ->assertSeeInOrder(['name="refund_method"', 'value="cash"', 'value="gcash"'], false)
+            // Maya only once the owner sets it up (MayaWalletSetupTest).
+            ->assertDontSee('value="maya"', false);
     }
 
     public function test_with_online_payment_on_the_wallet_wording_stays(): void

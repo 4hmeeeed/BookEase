@@ -47,7 +47,7 @@ Avoid generic purple gradients, overused glassmorphism, and cookie-cutter AI lay
    - rejected, cancelled, checked_out release the dates
 
 3. **Payment** (decision, Dec 2026: no payment gateway; the resort has no business account)
-   - Guests pay at the front desk (cash or GCash), or send GCash to the resort's own wallet and upload the receipt screenshot. Maya is supported in code but off (no MAYA_NUMBER), owner's decision Dec 2026.
+   - Guests pay at the front desk (cash or GCash), or send GCash to the resort's own wallet and upload the receipt screenshot. Maya stays hidden from guests until the owner sets it up in Admin > E-wallets (payment_wallets table; changes ask for the password again), Dec 2026.
    - A payment counts only after staff verify it in the wallet app (Verify / Not received); every decision is logged.
    - Never store wallet credentials; never ask for MPIN/OTP.
    - Support down payment (BOOKEASE_DOWN_PAYMENT_PERCENT) + balance; amounts never exceed the balance.

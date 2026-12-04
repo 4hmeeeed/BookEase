@@ -9,6 +9,7 @@ use App\Exceptions\PaymentNotAllowedException;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\PaymentProof;
+use App\Models\PaymentWallet;
 use App\Models\User;
 use App\Notifications\Console\PaymentProofSubmitted;
 use App\Notifications\PaymentProofRejected;
@@ -36,17 +37,21 @@ class WalletTransferService
     ) {}
 
     /**
-     * The resort's wallets that guests can send to, from .env.
+     * The resort's wallets that guests can send to. A wallet the owner set up
+     * in the console (Admin > E-wallets) uses those details, and stays hidden
+     * while its number is empty; any other wallet comes from .env.
      *
      * @return array<string, array{label: string, name: string, number: string, qr: ?string}>
      */
     public function wallets(): array
     {
         $wallets = [];
+        $owned = PaymentWallet::query()->get()->keyBy(fn (PaymentWallet $w) => $w->method->value);
 
         foreach (PaymentMethod::online() as $method) {
+            $row = $owned->get($method->value);
             $cfg = config('bookease.payments.wallets.'.$method->value, []);
-            $number = trim((string) ($cfg['number'] ?? ''));
+            $number = trim((string) ($row ? $row->number : ($cfg['number'] ?? '')));
 
             if ($number === '') {
                 continue;
@@ -54,9 +59,9 @@ class WalletTransferService
 
             $wallets[$method->value] = [
                 'label' => $method->label(),
-                'name' => trim((string) ($cfg['name'] ?? '')),
+                'name' => trim((string) ($row ? $row->account_name : ($cfg['name'] ?? ''))),
                 'number' => $number,
-                'qr' => $this->qrUrl($method),
+                'qr' => $row ? $row->qr_url : $this->qrUrl($method),
             ];
         }
 
@@ -283,7 +288,7 @@ class WalletTransferService
         }
     }
 
-    /** Optional QR image the owner uploads to public/images/wallets/{gcash|maya}-qr.(png|jpg|webp). */
+    /** Optional QR image for a .env wallet: public/images/wallets/{gcash|maya}-qr.(png|jpg|webp). */
     private function qrUrl(PaymentMethod $method): ?string
     {
         foreach (['png', 'jpg', 'jpeg', 'webp'] as $ext) {

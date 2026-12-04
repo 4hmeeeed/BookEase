@@ -409,10 +409,15 @@ class ChatbotService
     private function frontDeskSentence(): string
     {
         $methods = (array) config('bookease.payments.front_desk', []);
+        $transfers = app(WalletTransferService::class);
+        // Without this, "no other methods" would contradict the wallet transfer line above.
+        $besides = ! config('bookease.payments.online') && $transfers->enabled()
+            ? ', apart from sending '.$transfers->walletNames().' to the resort\'s wallet as described above'
+            : '';
 
         return $methods === []
             ? '- The payment methods accepted at the front desk are not listed.'
-            : '- At the front desk the resort accepts: '.implode(', ', $methods).'. No other payment methods are accepted.';
+            : '- At the front desk the resort accepts: '.implode(', ', $methods).'. No other payment methods are accepted'.$besides.'.';
     }
 
     private function contactLine(): string

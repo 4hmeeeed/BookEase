@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\ChatInquiryController;
 use App\Http\Controllers\Admin\CottageController as AdminCottageController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\PaymentWalletController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\BeachMapController;
 use App\Http\Controllers\Admin\ResortPolicyController;
@@ -175,6 +176,14 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::resource('policies', ResortPolicyController::class)->except('show')->parameters(['policies' => 'policy']);
         Route::get('/beach-map', [BeachMapController::class, 'edit'])->name('beach-map.edit');
         Route::put('/beach-map', [BeachMapController::class, 'update'])->name('beach-map.update');
+
+        // Where guests send GCash/Maya. Changing it asks for the password again.
+        Route::get('wallets', [PaymentWalletController::class, 'index'])->name('wallets.index');
+        Route::middleware('password.confirm')->group(function () {
+            Route::get('wallets/maya/edit', [PaymentWalletController::class, 'edit'])->name('wallets.edit');
+            Route::put('wallets/maya', [PaymentWalletController::class, 'update'])->name('wallets.update');
+            Route::delete('wallets/maya', [PaymentWalletController::class, 'destroy'])->name('wallets.destroy');
+        });
 
         Route::resource('staff', StaffController::class)->except(['show', 'destroy'])->parameters(['staff' => 'staff']);
         Route::patch('staff/{staff}/toggle', [StaffController::class, 'toggle'])->name('staff.toggle');

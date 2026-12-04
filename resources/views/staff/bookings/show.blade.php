@@ -169,8 +169,12 @@
                 </div>
                 <label for="refund-method" class="mt-4 block text-sm font-semibold text-lagoon-900">Sent via</label>
                 <select id="refund-method" name="refund_method" class="field mt-1.5">
-                    {{-- Cash first when guests pay at the front desk; e-wallets stay for refunds sent by transfer. --}}
-                    @foreach (config('bookease.payments.online') ? ['gcash' => 'GCash', 'maya' => 'Maya', 'cash' => 'Cash'] : ['cash' => 'Cash', 'gcash' => 'GCash', 'maya' => 'Maya'] as $value => $label)
+                    {{-- Cash first when guests pay at the front desk; e-wallets stay for refunds sent by transfer
+                         (Maya only once the owner has set it up in Admin > E-wallets). --}}
+                    @php($refundMethods = config('bookease.payments.online')
+                        ? ['gcash' => 'GCash', 'maya' => 'Maya', 'cash' => 'Cash']
+                        : ['cash' => 'Cash', 'gcash' => 'GCash'] + (array_key_exists('maya', app(\App\Services\WalletTransferService::class)->wallets()) ? ['maya' => 'Maya'] : []))
+                    @foreach ($refundMethods as $value => $label)
                         <option value="{{ $value }}">{{ $label }}</option>
                     @endforeach
                 </select>
