@@ -19,10 +19,11 @@ return [
     'max_nights' => (int) env('BOOKEASE_MAX_NIGHTS', 2),
 
     // How far ahead (in days) a check-in date may be booked.
-    'booking_window_days' => (int) env('BOOKEASE_BOOKING_WINDOW_DAYS', 5),
+    'booking_window_days' => (int) env('BOOKEASE_BOOKING_WINDOW_DAYS', 365),
 
-    // Owner's rule (IRG, Nov 2026): reservations are made 3 to 5 days before arrival.
-    'min_advance_days' => (int) env('BOOKEASE_MIN_ADVANCE_DAYS', 3),
+    // Days of notice before check-in (0 = same-day bookings allowed).
+    // Dec 2026: guests may book from today up to a year ahead (was 3 to 5 days).
+    'min_advance_days' => (int) env('BOOKEASE_MIN_ADVANCE_DAYS', 0),
 
     /*
     | Staff/owner console: how often an open console tab asks for new alerts.

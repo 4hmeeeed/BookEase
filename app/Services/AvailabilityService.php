@@ -192,7 +192,7 @@ class AvailabilityService
 
     /**
      * First and last check-in dates an online booking may use today
-     * (owner's rule: 3 to 5 days before arrival). Pickers use the same range.
+     * (config: bookease.min_advance_days to booking_window_days). Pickers use the same range.
      *
      * @return array{0: CarbonImmutable, 1: CarbonImmutable}
      */
